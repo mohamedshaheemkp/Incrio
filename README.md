@@ -2,7 +2,7 @@
 
 A minimal, offline-first Android home-screen widget application for tracking custom activities by double-tapping a widget to increment its counter.
 
-> **Status:** Planning & Architecture complete. Implementation has not started yet (awaiting Phase 0 toolchain setup and approval).
+> **Status:** Phase 0 complete (JDK 17, Android SDK 35, Gradle 8.10.2, debug build & unit tests verified). Awaiting approval to start Phase 1 PoC.
 
 ## Tech Stack
 

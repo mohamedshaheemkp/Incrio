@@ -1,23 +1,22 @@
 # Incrio (`com.incrio.app`)
 
-A minimal, offline-first Android home-screen widget application for tracking custom activities by double-tapping a widget to increment its counter.
+Minimal, offline-first Android home-screen widget app for tracking custom activities via double-tap counters.
 
-> **Status:** Phase 0 complete (JDK 17, Android SDK 35, Gradle 8.10.2, debug build & unit tests verified). Awaiting approval to start Phase 1 PoC.
+> **Status:** Phase 0 complete (JDK 17, Android SDK 35, Gradle 8.10.2, debug build & unit tests verified). Awaiting approval for Phase 1 PoC.
 
-## Tech Stack
+## Stack
 
-- **Language:** Kotlin
-- **UI:** Jetpack Compose (companion app), Jetpack Glance (home-screen widgets)
-- **Persistence:** Room (trackers, widget bindings, activity history), DataStore (preferences & tap state)
-- **Architecture:** MVVM + Repository + Domain Use Cases
-- **Build & VCS:** Gradle (Kotlin DSL), Git
-- **Minimum SDK:** API 26 (Android 8.0)
+- **Language & Build:** Kotlin `2.0.21`, Gradle `8.10.2` (Kotlin DSL + Version Catalog), `minSdk = 26`
+- **UI & Widgets:** Jetpack Compose, Jetpack Glance (`1.1.1`)
+- **Storage & Architecture:** Room (`2.6.1`), DataStore (`1.1.1`), MVVM + Repository
 
 ## Documentation
 
-- [Requirements](docs/REQUIREMENTS.md) — MVP functional & non-functional requirements
-- [Architecture](docs/ARCHITECTURE.md) — MVVM layers, Room schema, Android widget constraints & Technical PoC
-- [Design](docs/DESIGN.md) — Monochromatic aesthetic, dot-matrix typography & responsive widget specs
-- [Roadmap](docs/ROADMAP.md) — Phased implementation plan & measurable acceptance criteria
-- [Progress](docs/PROGRESS.md) — Current status, blockers & next steps
-- [Project Rules](.agents/rules/project.md) — Persistent engineering & workflow rules
+| Document | Purpose |
+| :--- | :--- |
+| [Requirements](docs/REQUIREMENTS.md) | MVP functional & non-functional specs |
+| [Architecture](docs/ARCHITECTURE.md) | MVVM structure, Room schema, widget constraints & PoC |
+| [Design](docs/DESIGN.md) | Monochromatic palette, dot-matrix typography & widget layouts |
+| [Roadmap](docs/ROADMAP.md) | Phased plan & measurable acceptance criteria |
+| [Progress](docs/PROGRESS.md) | Build verification, technical notes & blockers |
+| [Project Rules](.agents/rules/project.md) | Persistent engineering, safety & documentation rules |

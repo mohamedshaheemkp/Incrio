@@ -1,0 +1,24 @@
+Increment/
+├── .agents/
+│   └── rules/
+│       └── project.md
+├── docs/
+│   ├── REQUIREMENTS.md
+│   ├── ARCHITECTURE.md
+│   ├── DESIGN.md
+│   ├── ROADMAP.md
+│   └── PROGRESS.md
+├── references/
+├── README.md
+└── .gitignore
+
+
+File	            Purpose
+
+project.md	        Persistent agent instructions
+REQUIREMENTS.md	    Product functionality and constraints
+ARCHITECTURE.md	    Technical decisions and architecture
+DESIGN.md	        Visual identity and UI specifications
+ROADMAP.md	        Development phases and acceptance criteria
+PROGRESS.md	        Completed tasks, blockers and next steps
+references/	        Design inspiration and screenshots

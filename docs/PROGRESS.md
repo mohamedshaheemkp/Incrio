@@ -1,30 +1,35 @@
 # Progress Log — Incrio
 
-**Current Phase:** Phase 0 Complete  
-**Next Gate:** Awaiting approval for **Phase 1: Technical Proof of Concept**
+**Current Phase:** Phase 1 Complete (13/14 Manual Checks Passed; Lifecycle & Persistence Hardened)  
+**Next Gate:** Awaiting user approval for **Phase 2: Persistence & Domain Core**.
 
-## Completed (Phase 0)
+## Phase 1 Summary & Fixes
 
-| Area | Summary |
-| :--- | :--- |
-| **Docs & Rules** | Standardized name to **Incrio** (`com.incrio.app`); added physical device safety and code/doc standards to [.agents/rules/project.md](../.agents/rules/project.md); refined `docs/`. |
-| **Toolchain** | Installed Eclipse Temurin JDK `17.0.21.1+2`, Android SDK Command-Line Tools (`1.1.17205650`), `platform-tools` (`adb 37.0.3-16887417`), `build-tools;35.0.0` (+ `34.0.0`), and `platforms;android-35` (emulator skipped). |
-| **Environment** | Configured `JAVA_HOME`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, user `Path`, and gitignored `local.properties`. |
-| **Gradle Baseline** | Scaffolded Gradle `8.10.2` wrapper, AGP `8.7.3`, Kotlin `2.0.21`, KSP `2.0.21-1.0.28`, Compose BOM `2024.12.01`, Glance `1.1.1`, Room `2.6.1`, DataStore `1.1.1` (`minSdk = 26`, `targetSdk = 35`, zero `INTERNET` permission). |
+- **Multi-Widget PoC:** Implemented `WidgetStateRegistry`, per-`appWidgetId` DataStore persistence (`PocCounterStore`), bounded 8-entry `DotMatrixRenderer` bitmap cache, `IncrioPocWidget` (`SizeMode.Responsive`), `PocIncrementAction`, `IncrioPocWidgetReceiver`, and per-widget management in `MainActivity`.
+- **Lifecycle & Persistence Hardening (Post-Testing Audit):**
+  - Fixed `NullPointerException` in `IncrioPocWidgetReceiver.onDeleted` caused by calling `goAsync()` after `super.onDeleted()` (moved widget removal cleanup onto `IncrioApplication.applicationScope`).
+  - Guarded synthetic pin-preview `appWidgetId = 0` so `requestPinGlanceAppWidget` previews do not persist phantom `w_0_*` entries.
+  - Added `ReplaceFileCorruptionHandler` and `IOException` error handling around DataStore reads/writes.
+  - Removed verbose Phase 1 timing logs (`Log.i("IncrioPoc", ...)`).
+
+## Latency Comparison (`10AG25395N001RN`, Android 17)
+
+| Metric | Before (Shared Store) | After (Per-Widget + In-Memory Emit) |
+| :--- | :--- | :--- |
+| **Tap 1 (`store.handleTap`)** | `24–65 ms` (`readMs=7–13`, `editMs=16–49`) | `1–8 ms` (`memMs=0–2`, `persistMs=0`) |
+| **Tap 2 (Warm `SessionWorker`)** | `27–86 ms`, recomposed **all** widgets (`6` buckets for 2 widgets) | `44–79 ms` (`memMs=0–4`, `renderMs=2–3`), recomposed **only** tapped widget (`3` buckets) |
+| **Tap 2 During Flash `fsync` Spike** | Blocked `compose` until `fsync` completed | `compose` ran immediately on `StateFlow` (`11:59:35.585`) while `persistMs=684 ms` finished asynchronously (`11:59:35.591`) |
+| **Cold `SessionWorker` / Process Init** | `585 ms` (`storeMs=19`, `provideGlance+compose=496 ms`) | `store.hydrate=10–391 ms`, cold `DotMatrixRenderer` classload `943 ms` once (`0–4 ms` warm), `WorkManager` wakeup remains ~`250–300+ ms` |
 
 ## Verification Results
 
-- `./gradlew.bat assembleDebug testDebugUnitTest --no-daemon`: **Passed** (`43 actionable tasks: 43 executed`).
-- Debug APK: `app/build/outputs/apk/debug/app-debug.apk` (`11,920,300` bytes).
-- Unit test (`BaselineEnvironmentTest`): `1` run, `0` failed, `0` skipped.
-- `adb devices`: Daemon running (`adb 1.0.41`); `0` devices currently attached.
+- **Manual Testing:** `13/14` functional checks passed with zero confirmed failures (only comparative refresh performance remained unverified during manual testing, now quantified via device logs above).
+- **Unit Tests & Build (`./gradlew.bat testDebugUnitTest assembleDebug --no-daemon`):** Verified after final cleanup edits (`18/18` unit tests passed across `BaselineEnvironmentTest`, `DoubleTapDetectorTest`, `DotMatrixGlyphsTest`, `WidgetStateRegistryTest`).
+- **Device Launch (`10AG25395N001RN`):** Updated APK installed and launched cleanly with zero `AndroidRuntime:E` errors.
 
-## Technical Notes
+## Outstanding Limitations
 
-- **Android CLI Wrapper:** Standalone `android.exe` (`%USERPROFILE%\AppData\AndroidCLI`) was blocked by Windows Application Control on its bundled JVM DLL. Google's official `cmdline-tools` (`sdkmanager.bat`, `adb.exe`) running on signed Temurin JDK 17 works cleanly.
-- **Stable Dependency Matrix:** Paired Kotlin `2.0.21` + `kotlin-compose` plugin + KSP `2.0.21-1.0.28` + Glance `1.1.1` (includes Protobuf CVE-2024-7254 fix) + Room `2.6.1` + DataStore `1.1.1`.
-
-## Open Items
-
-1. **Physical Device Connection:** Connect personal Android phone with USB Debugging enabled before Phase 1 on-device PoC testing.
-2. **Visual Calibration (Deferred):** `Screenshot 2026-12-15 004856.png` and `Screenshot 2026-12-15 005156.png` are in `references/` and queued for design calibration in Phase 1/3.
+1. **Glance `SessionWorker` Cold Wakeup:** After ~45 s idle timeout, `WorkManager` / `JobScheduler` adds ~`250–300+ ms` before `provideGlance` starts; warm active sessions refresh in ~`44–79 ms`.
+2. **Flash `fsync` Variance:** `DataStore.edit` persistence spikes up to `220–684 ms` under system I/O contention (decoupled from visual refresh via `StateFlow`).
+3. **One-Time Cold Init:** First `DotMatrixRenderer` Paint/Canvas draw after cold process start observed up to `943 ms` once per process (`0–4 ms` thereafter).
+4. **In-App Pinning:** Some OEM launchers ignore or suppress `requestPinGlanceAppWidget`; standard launcher widget picker remains the fallback.

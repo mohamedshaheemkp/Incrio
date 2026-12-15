@@ -1,7 +1,7 @@
 # Design Specification — Incrio
 
 > [!NOTE]
-> **Calibration Pending:** Reference screenshots ([Screenshot 2026-12-15 004856.png](../references/Screenshot%202026-12-15%20004856.png), [Screenshot 2026-12-15 005156.png](../references/Screenshot%202026-12-15%20005156.png)) are stored in `references/`. Baseline tokens below reflect the requested monochromatic dot-matrix direction and will be calibrated against those references before Phase 3/4 UI implementation.
+> **Visual Calibration (Phase 1):** Calibrated against [Screenshot 2026-12-15 004856.png](../references/Screenshot%202026-12-15%20004856.png) and [Screenshot 2026-12-15 005156.png](../references/Screenshot%202026-12-15%20005156.png): zero-padded 3–4 digit 5×7 dot-matrix numerals (`024`, `038`, `042`, `0024`), near-black rounded card (`#111113`), optional uppercase activity title above (`WORKOUT`, `READING`, `CODING`), and optional uppercase mode subtitle below (`DAYS DONE`, `TIMES DONE`).
 
 ## 1. Visual Identity
 
@@ -44,14 +44,16 @@
 
 | Bucket | Approx Size | Layout |
 | :--- | :--- | :--- |
-| **Compact (`1x1`)** | ~`70x70dp`–`110x110dp` | Centered counter only (label hidden to preserve numeral legibility). |
-| **Wide (`2x1`)** | ~`140x70dp`+ | Counter + optional single-line uppercase monospace label (`maxLines = 1`). |
-| **Square (`2x2`)** | ~`140x140dp`+ | Centered large counter + optional label + minimal Daily completion dot. |
-| **Large (`4x2`)** | ~`280x140dp`+ | Expanded counter scale + optional label + subtle Daily status indicator. |
+| **Compact (`1x1`)** | `96×96 dp` (PoC verified) | Centered counter only (label hidden to preserve numeral legibility). |
+| **Wide (`2x1`)** | `190×96 dp` (PoC verified) | Counter + optional single-line uppercase monospace label (`maxLines = 1`). |
+| **Square (`2x2`)** | `190×190 dp` (PoC verified) | Centered large counter + optional label + subtitle (`TIMES DONE` / `DAYS DONE` in Phase 3). |
+| **Large (`4x2`)** | ~`280×140 dp`+ (Phase 3) | Expanded counter scale + optional label + subtle Daily status indicator. |
+
+> **Phase 1 Pin Preview Note:** `requestPinGlanceAppWidget` renders a `56×56 dp` preview with synthetic `appWidgetId = 0`; preview renders default counter state without persisting to local storage.
 
 ## 5. Companion App Screens (Compose)
 
-1. **Trackers Home:** List/grid of trackers with dot-matrix count previews, mode badge (`DAILY` / `FREQ`), `+ New Tracker`, and `requestPinAppWidget` (`API 26+`) shortcut.
+1. **Trackers / Widgets Home:** List of independent widget/tracker cards (`Widget #<appWidgetId>` in Phase 1 PoC; full trackers in Phase 4) with dot-matrix formatted count, editable label, label visibility toggle, reset, and `requestPinAppWidget` (`API 26+`) shortcut.
 2. **Tracker Detail & History:** Large counter view, rename, manual count edit, mode toggle, Undo, Reset (with confirmation), and reverse-chronological history log.
 3. **Widget Configuration (`APPWIDGET_CONFIGURE`):** Live widget preview, tracker selector/creator, `Show Label` toggle, and color preset picker.
 

@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Incrio</string>
+    <string name="poc_widget_description">Incrio Phase 1 PoC double-tap counter widget</string>
 </resources>

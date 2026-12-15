@@ -1,13 +1,17 @@
 const tokens=require('./tokens.json')
-const groups={Grid:{}}
-for(const [k,v] of Object.entries(tokens))if(k.startsWith('Grid/'))groups.Grid[k.slice(5)]=v
+const groups={}
 for(const [key,v] of Object.entries(tokens)){const [g,n]=key.split('/');if(!groups[g])groups[g]={};groups[g][n]=v}
-const colors=['F4F7F5','FFFFFF','212224','51645A','066839','E1F5EA','DCE5E0','14452F','EAF0EC','6B7C73']
+const palette=require('../color-foundations/tokens.json')
+const roles=['Surface/Canvas','Surface/Card','Text/Primary','Text/Secondary','Action/Default',
+  'Surface/Selected','Border/Divider','Widget/Surface','Surface/Raised','Border/Control',
+  'Feedback/Error','Widget/Count','Widget/Label','Border/Focus']
+const colors=roles.map(k=>palette.primitives[palette.semantic[k][0]])
 const shapes=[]
 const R=(x,y,w,h,c=1,r=0)=>shapes.push({x,y,w,h,c,r})
 const T=(x,y,text,style=2,c=2)=>shapes.push({x,y,text,style,c})
 const styles=require('../color-foundations/type.json')
 const value=v=>typeof v==='string'?tokens[v]:v
+R(0,0,1200,2540,0)
 T(48,36,'Layout foundations',0);T(912,48,'INCRIO    /    FOR APPROVAL    •    DP',5,4)
 T(48,106,'01    Spacing and sizing',1)
 R(48,154,1104,160,1,'Radius/card')
@@ -18,7 +22,7 @@ T(x,258,String(n),3)
 })
 T(48,338,'Minimum heights     /     Control 48     •     Field 56     •     Row 64          Let content grow with text.',2)
 T(48,408,'02    Responsive grids',1)
-const grids=[['compact',4,360],['medium',8,720],['expanded',12,1080]]
+const grids=[['compact',groups.Grid.compactColumns,360],['medium',groups.Grid.mediumColumns,720],['expanded',groups.Grid.expandedColumns,1080]]
 grids.forEach(([name,n,w],i)=>{
 const x=48+374*i,m=groups.Grid[name+'Margin'],g=groups.Grid[name+'Gap'],scale=320/w
 R(x,456,356,222,1,16)
@@ -42,7 +46,7 @@ R(x+(48-n)/2,1166+(48-n)/2,'Icon/'+k,'Icon/'+k,4,3)
 T(x,1228,n+' dp',3)
 })
 T(76,1270,'48 × 48 minimum target   /   8 between targets',4)
-R(76,1308,76,40,4,12);R(79,1311,70,34,1,9);R(82,1314,64,28,5,6)
+R(76,1298,84,60,13,18);R(79,1301,78,54,1,15);R(82,1304,72,48,9,12);R(83,1305,70,46,1,11)
 T(174,1318,'3 focus ring   /   3 gap   /   1 outline',4)
 R(604,1130,548,238,1,16)
 R(628,1150,120,198,2,16);R(636,1174,104,146,5,4);R(652,1190,72,114,1,4)
@@ -65,5 +69,48 @@ T(730,1566,'Compact   /   count only',2)
 T(730,1604,'Wide   /   optional activity label',2)
 T(730,1642,'Square   /   label, count and mode',2)
 T(730,1706,'8 dp between visible elements',4,3)
-T(48,1800,'4 dp spacing rhythm     /     Host sizes, insets and fine strokes are independent of the spacing scale.',4,3)
-module.exports={tokens,shapes,styles,colors,value}
+T(48,1800,'07    Counter fit',1)
+R(48,1850,1104,244,1,'Radius/card')
+// Equal pitch on both axes. These specimens use a 1x reference density.
+const digits={'0':[14,17,17,17,17,17,14],'2':[14,17,1,6,8,16,31],'4':[2,6,10,18,31,2,2]}
+function count(x,y,w,h,pad,str){
+  const cols=7*str.length-2
+  const pitch=Math.floor(Math.min((w-2*pad)/cols,(h-2*pad)/7))
+  if(pitch<2)throw Error('Counter does not fit')
+  R(x,y,w,h,7,'Widget/fallbackRadius')
+  const left=x+(w-cols*pitch)/2,top=y+(h-7*pitch)/2
+  Array.from(str).forEach((d,i)=>digits[d].forEach((bits,row)=>{
+    for(let col=0;col<5;col++)if(bits&(16>>col)){
+      R(left+(7*i+col+.12)*pitch,top+(row+.12)*pitch,.76*pitch,.76*pitch,11,.38*pitch)
+    }
+  }))
+  T(x,y+h+16,pitch+' px pitch',3)
+}
+count(80,1890,96,96,12,'024')
+count(218,1890,190,96,12,'024')
+count(450,1890,190,96,12,'0024')
+T(712,1888,'Use the full value',1)
+T(712,1934,'Reserve label space before fitting the dots.',4)
+T(712,1968,'Remove optional captions before digits.',4)
+T(712,2002,'Never stretch a glyph to fill the width.',4)
+T(80,2050,'At 1× density   /   5 × 7 cells per digit   /   2 empty columns between digits   /   diameter 76% of pitch',4,3)
+T(48,2140,'08    Usage checks',1)
+for(const [x,correct] of [[48,true],[612,false]]){
+  R(x,2190,540,244,1,'Radius/card')
+  T(x+24,2210,correct?'Correct   /   Room to tap':'Incorrect   /   Crowded targets',3,correct?4:10)
+  const size=correct?48:24
+  for(const i of [0,1]){
+    const left=x+24+i*(size+(correct?8:2))
+    R(left,2254,correct?'Touch/minimum':24,size,5,8)
+    R(left+size/2-8,2254+size/2-2,16,4,4,2)
+    if(i)R(left+size/2-2,2254+size/2-8,4,16,4,2)
+  }
+  T(x+170,2264,correct?'48 dp targets with an 8 dp gap':'24 dp icons used as entire targets',4)
+  R(x+24,2322,492,88,8,8)
+  R(x+24,2386,492,24,6)
+  R(x+40,correct?2330:2356,120,48,correct?4:10,12)
+  T(x+58,correct?2348:2370,'Action area',3,1)
+  T(x+180,2348,correct?'Clears navigation inset':'Overlaps navigation inset',4)
+}
+T(48,2472,'4 dp spacing rhythm     /     Host sizes, insets and fine strokes are independent of the spacing scale.',4,3)
+module.exports={tokens,shapes,styles,colors,roles,value}

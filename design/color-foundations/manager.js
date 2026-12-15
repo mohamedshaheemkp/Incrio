@@ -25,10 +25,18 @@ async function operate({task,mode,role,apply}){
   const vars=await figma.variables.getLocalVariablesAsync()
   const styles=await figma.getLocalTextStylesAsync()
   const roles=specs.map(([name])=>unique(styles,'Incrio/'+name))
-  const index=modes.indexOf(mode)
+  const isSpec=task==='spec'
+  const index=isSpec?0:modes.indexOf(mode)
   const notes=[]
   const get=name=>unique(collections,name)
   const find=(c,name)=>c&&unique(vars.filter(v=>v.variableCollectionId===c.id),name)
+  if(task==='approve'){
+    await page.loadAsync()
+    const pending=page.children.filter(n=>modes.some((label,i)=>
+      n.getPluginData('proof')==='proof-'+i&&n.name==='Incrio / Color / '+label+' • For review'&&!n.locked))
+    if(apply)for(const f of pending)f.name=f.name.replace(' • For review',' • Approved')
+    return pending.length+' color proof labels '+(apply?'approved.':'to approve. No color changes.')
+  }
   if(task==='all'){
     const reports=[]
     for(const name of modes)reports.push(await operate({task:'proof',mode:name,apply}))
@@ -56,6 +64,13 @@ async function operate({task,mode,role,apply}){
     return 'Proof IDs: '+proofs.map(n=>n.id).join('  ')+'\nDesktop · '+figma.root.name+' · '+roles.filter(Boolean).length+'/6 styles. '+owned.length+' colors, '+values.filter(v=>v.type==='VARIABLE_ALIAS').length+' aliases. '+mismatch+' missing or different values.\n'+collections.map(c=>c.name+' '+c.modes.length).join('\n')
   }
 
+  if(task==='syncLayout'){
+    const report=await operate({task:'layout',mode,apply})
+    if(!apply)return report+' Then refresh layout diagrams and approve existing color labels.'
+    const labels=await operate({task:'approve',mode,apply})
+    const proof=await operate({task:'spec',mode,apply})
+    return proof+'\n'+report+labels
+  }
   if(task==='type'){
     for(const [i,[name,size,line,weight,spacing]] of specs.entries()){
       const font={family:'Inter',style:weight===600?'Semi Bold':'Regular'}
@@ -158,17 +173,25 @@ async function operate({task,mode,role,apply}){
     n.fills=[figma.variables.setBoundVariableForPaint(n.fills[0],'color',find(c,role))]
     return 'Bound '+n.name+' to '+role
   }
-  if(!['proof','widget'].includes(task))throw Error('Unknown operation.')
+  if(!isSpec&&!['proof','widget'].includes(task))throw Error('Unknown operation.')
   if(roles.some(t=>!t))throw Error('Check typography first.')
   await page.loadAsync()
   const key=task+'-'+index
   const old=page.children.filter(n=>n.type==='SECTION'&&n.name.startsWith('Color and themes /'))
   if(task==='proof'&&old.some(n=>n.children.some(f=>f.name===mode)))throw Error('Existing legacy proof found. Preserved without duplicating.')
-  const title='Incrio / '+(task==='widget'?'Widget':'Color')+' / '+mode
+  const title=isSpec?'Incrio / Layout foundations':'Incrio / '+(task==='widget'?'Widget':'Color')+' / '+mode
   const prior=page.children.find(n=>n.getPluginData('proof')===key)
-  if(!prior&&unique(page.children,title))throw Error('Unmanaged proof exists.')
+  if(!prior&&page.children.some(n=>n.name===title||n.name.startsWith(title+' • ')))throw Error('Unmanaged proof exists.')
   const items=[]
-  board(o=>{
+  const numbers=get('Incrio / Layout')
+  const measure=v=>typeof v==='string'?layout[v]:v
+  if(isSpec){
+    for(const [name,value] of Object.entries(layout)){
+      const v=find(numbers,name)
+      if(!v||v.valuesByMode[numbers.defaultModeId]!==value)throw Error('Check layout variable '+name)
+    }
+    for(const o of diagrams)items.push(o)
+  }else board(o=>{
     if(task==='widget'){
       if(o.x<32||o.x>=222||o.y<486||o.y>=676)return
       o.x-=32;o.y-=486
@@ -183,9 +206,9 @@ async function operate({task,mode,role,apply}){
     page.appendChild(frame)
     frame.x=Math.max(0,...page.children.filter(n=>n!==frame).map(n=>n.x+n.width))+120
     frame.y=-331
-    frame.resize(task==='widget'?190:584,task==='widget'?190:1300)
+    frame.resize(isSpec?1200:task==='widget'?190:584,isSpec?2540:task==='widget'?190:1300)
     frame.fills=[]
-    frame.name=title+(index>=2?" • For review":" • Approved")
+    frame.name=title+(isSpec?" • For review":" • Approved")
     frame.setPluginData('proof',key)
     frame.setExplicitVariableModeForCollection(c,m.modeId)
   }
@@ -208,10 +231,22 @@ async function operate({task,mode,role,apply}){
     if(n.getPluginData('source')===desired)continue
     n.name=o.t||o.c
     if(o.t){await n.setTextStyleIdAsync(roles[o.style].id);n.characters=o.t}
-    else{n.resize(o.w,o.h);n.cornerRadius=o.r}
+    else{
+      n.resize(measure(o.w),measure(o.h))
+      n.cornerRadius=measure(o.r)
+      if(isSpec)for(const [field,key] of [['width',o.w],['height',o.h],['cornerRadius',o.r]]){
+        if(typeof key==='string')n.setBoundVariable(field,find(numbers,key))
+      }
+    }
     n.x=o.x;n.y=o.y;n.fills=[paint(o.c)]
     n.setPluginData('baseline',snapshot(n))
     n.setPluginData('source',desired)
+  }
+  if(isSpec){
+    await figma.setCurrentPageAsync(page)
+    figma.viewport.scrollAndZoomIntoView([frame])
+    const overflow=frame.children.filter(n=>n.x<0||n.y<0||n.x+n.width>1200.1||n.y+n.height>2540.1)
+    return 'Layout '+frame.id+' · '+frame.children.length+' layers · '+skipped+' skipped · '+overflow.length+' out of bounds. '+Object.keys(layout).length+' values verified.'
   }
   return title+' · '+skipped+' edited or deleted layers skipped.'
 }

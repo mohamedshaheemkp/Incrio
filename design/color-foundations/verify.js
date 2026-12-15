@@ -13,7 +13,7 @@ const keys=Object.keys(semantic)
 assert.equal(new Set(Object.values(primitives)).size,Object.keys(primitives).length)
 for(const refs of Object.values(semantic))assert.equal(refs.length,4)
 for(const key of Object.values(components))assert(keys.includes(key))
-let html='<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Incrio · Color review</title><style>body{font:16px Inter,Arial,sans-serif;margin:32px auto;max-width:1200px;padding:12px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:20px}svg{width:100%}td,th{padding:8px;text-align:left}table{width:100%}article{overflow:auto}</style><h1>Incrio / Color foundations</h1><p>Approved base · Increased contrast for review · sRGB · <a href="contrast.csv">Contrast results</a></p><main>'
+let html='<meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Incrio · Approved colors</title><style>body{font:16px Inter,Arial,sans-serif;margin:32px auto;max-width:1200px;padding:12px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:20px}svg{width:100%}td,th{padding:8px;text-align:left}table{width:100%}article{overflow:auto}</style><h1>Incrio / Color foundations</h1><p>All four appearances approved · sRGB · <a href="contrast.csv">Contrast results</a></p><main>'
 for(const [i,mode] of modes.entries()){
   const color=k=>primitives[semantic[components[k]||k][i]]
   function test(f,b,graphic=false){

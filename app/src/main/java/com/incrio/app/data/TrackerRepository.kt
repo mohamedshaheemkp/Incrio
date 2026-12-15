@@ -36,7 +36,7 @@ data class TrackerMutationResult(
  * Single concrete repository backed by Room (trackers, activity history, widget bindings)
  * and AppPreferencesStore (app-level preferences only).
  */
-class TrackerRepository private constructor(
+class TrackerRepository internal constructor(
     private val context: Context,
     private val database: IncrioDatabase = IncrioDatabase.getInstance(context),
     private val prefsStore: AppPreferencesStore = AppPreferencesStore.getInstance(context)

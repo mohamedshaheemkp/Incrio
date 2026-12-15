@@ -1,27 +1,28 @@
 # Architecture — Incrio
 
-Incrio (`com.incrio.app`) uses a single-module (`:app`) MVVM architecture backed by Room, DataStore, Jetpack Compose, and Jetpack Glance.
+Incrio (`com.incrio.app`) uses a lightweight, event-driven single-module (`:app`) architecture with Room, DataStore, Jetpack Compose, and Jetpack Glance.
 
 ## 1. System Structure
 
 ```mermaid
 flowchart TD
-    UI["Compose UI (MainActivity & Config)"] --> VM["ViewModels (UDF State)"]
-    Widget["Glance Widget (IncrioWidget & ActionCallback)"] --> UC["Domain Use Cases & DoubleTapDetector"]
-    VM --> UC
-    Widget --> Renderer["DotMatrixRenderer (Canvas -> Bitmap)"]
-    UC --> Repo["TrackerRepository"]
-    Repo --> Room["Room DB (Trackers, Events, WidgetBindings)"]
-    UC --> DS["Preferences DataStore (App Prefs & Tap State)"]
+    UI["Compose UI (MainActivity & Config)"] --> Repo["TrackerRepository"]
+    Widget["Glance Widget (IncrioWidget & ActionCallback)"] --> Detector["DoubleTapDetector (in-memory tap window)"]
+    Detector --> Repo
+    Widget --> Renderer["DotMatrixRenderer (Canvas -> bounded Bitmap)"]
+    Repo --> Rules["Pure Domain Rules (DailyModePolicy)"]
+    Repo --> Room["Room SQLite WAL (Trackers, Events, WidgetBindings)"]
+    Repo --> Prefs["Preferences DataStore (App Preferences Only)"]
 ```
 
 ### Key Architectural Decisions
 
 | Decision | Choice | Trade-Off |
 | :--- | :--- | :--- |
-| **Module layout** | Single `:app` module (`ui/`, `widget/`, `domain/`, `data/`) | Faster builds and simpler wiring for MVP; clean package boundaries allow future extraction. |
-| **Dependency injection** | Explicit `AppContainer` on `Application` | Avoids Hilt/KSP overhead in `ActionCallback` and `GlanceAppWidget` while staying interface-testable. |
-| **State split** | Room for relational data; DataStore for lightweight prefs/tap state | Room `@Transaction` ensures atomic counter + history + Daily-mode updates; DataStore keeps tap checks fast. |
+| **Module & layer layout** | Single `:app` module, concrete `TrackerRepository` + pure rule helpers | Eliminates `*UseCase`, repository interface, and DI framework boilerplate while keeping domain rules 100% JVM-testable. |
+| **Persistence split** | **Room** for trackers, activity history, and widget bindings; **DataStore** for app preferences only | Room provides $O(1)$ append-only history, indexed queries, and atomic `@Transaction` updates without duplicating widget state in DataStore. |
+| **Event-driven idle model** | Zero polling, alarms, or periodic `WorkManager` jobs | Daily mode checks `LocalDate.now()` at tap time; widgets stay completely idle (`0` CPU/battery) between user interactions. |
+| **Non-blocking widget refresh** | Per-`appWidgetId` in-memory `StateFlow` emitted before Room/disk commit completes | Keeps active Glance recomposition fast (~`44–79 ms` warm) while still awaiting durable storage before `ActionCallback` returns. |
 
 ---
 
@@ -64,63 +65,18 @@ erDiagram
     }
 ```
 
+### Safe Phase 1 → Phase 2 Migration
+- On initial Room hydration, if legacy `incrio_poc` DataStore keys (`w_<appWidgetId>_count/label/show_label`) exist, `Phase1DataMigrator` creates corresponding `TrackerEntity` + `WidgetBindingEntity` rows inside one Room `@Transaction` (plus an initial `MANUAL_EDIT` seed event when `count > 0`) and clears the legacy keys so no duplicate persistent state remains.
+
 ### Widget Lifecycle Sync
-- **`APPWIDGET_CONFIGURE`:** Initializes result as `RESULT_CANCELED`, binds `appWidgetId` in Room, explicitly calls `IncrioWidget().update(context, glanceId)`, and finishes with `RESULT_OK`.
-- **`onDeleted()`:** Removes `WidgetBindingEntity` rows and tap timestamps for deleted `appWidgetId`s while preserving tracker history in Room.
+- **Creation / Configure:** New `appWidgetId`s bind to a `TrackerEntity` (initializing `count = 0`) and ignore synthetic pin-preview IDs (`appWidgetId <= 0`).
+- **Deletion (`onDeleted`):** Deletes only the `WidgetBindingEntity` row and in-memory tap timestamp via `IncrioApplication.applicationScope` (never calling `goAsync()` after `super.onDeleted()`), preserving tracker data and history.
 
 ---
 
 ## 3. Android Widget Constraints & Mitigations
 
-Widgets render inside the **launcher process** via `RemoteViews`, imposing strict platform limits:
-
-### 3.1 Double-Tap Detection (`ActionCallback`)
-- **Constraint:** `RemoteViews` does not support `OnTouchListener`, `GestureDetector`, or native double-tap events—only discrete `PendingIntent` clicks.
-- **Design:** `DoubleTapDetector` compares `SystemClock.elapsedRealtime()` against the previous tap timestamp per `appWidgetId` (in-memory `ConcurrentHashMap` backed by DataStore, with reboot-safe reset).
-  - Tap within window (target `450 ms`): clears tap state, runs `IncrementUseCase`, updates widget.
-  - Outside window: records timestamp and returns **without** calling `update()`.
-- **Why no UI update on Tap 1:** Re-rendering `RemoteViews` on Tap 1 can cause launchers to replace the view hierarchy mid-gesture and drop Tap 2.
-- **Cold-start risk:** If the OS killed the app process, Tap 1 incurs startup delay before `onAction()` runs. `IncrioApplication` must stay lightweight, and the `450–550 ms` window will be calibrated on physical hardware during the PoC.
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant Launcher
-    participant ActionCallback
-    participant Room
-    User->>Launcher: Tap 1
-    Launcher->>ActionCallback: PendingIntent
-    ActionCallback->>ActionCallback: Store timestamp (no widget update)
-    User->>Launcher: Tap 2 (within ~450 ms)
-    Launcher->>ActionCallback: PendingIntent
-    ActionCallback->>Room: Atomic increment + history event
-    ActionCallback->>Launcher: IncrioWidget.update()
-```
-
-### 3.2 Dot-Matrix Typography & IPC Bitmap Cap
-- **Constraint:** `RemoteViews` `TextView` cannot reliably use `setTypeface()` or custom `res/font` files across launchers (`API 26–35+`).
-- **Hybrid Rendering:** Render numerals via `DotMatrixRenderer` onto a tight-fit `Bitmap` (`ImageProvider`), and render optional labels with Glance `Text` (`FontFamily.Monospace`).
-- **Memory Guard:** Android caps total `RemoteViews` bitmaps at `6 * screenWidth * screenHeight` bytes (`TransactionTooLargeException` / `IllegalArgumentException` if exceeded). Bitmaps are sized strictly to the active `SizeMode.Responsive` bucket and generated once per composition pass.
-
-### 3.3 Resizing, Rounded Corners & Daily Rollover
-- **Resizing:** Use `SizeMode.Responsive` buckets (`1x1`, `2x1`, `2x2`, `4x2`) rather than `SizeMode.Exact` to avoid unnecessary re-composition and bitmap churn.
-- **Rounded Corners:** Align with `system_app_widget_background_radius` on `API 31+` and use rounded background fallbacks on `API 26–30`.
-- **Daily Mode:** Compare `lastIncrementLocalDate` against `LocalDate.now(ZoneId.systemDefault())`. Refresh indicators on `ACTION_DATE_CHANGED` / `ACTION_TIMEZONE_CHANGED` without background polling.
-
----
-
-## 4. Technical Proof of Concept (Phase 1 Scope)
-
-Before building Room schemas or full UI, Phase 1 isolates and validates the two riskiest mechanics:
-
-1. `IncrioPocWidget` + `GlanceAppWidgetReceiver` with `SizeMode.Responsive` (`1x1`, `2x1`, `2x2`).
-2. `DotMatrixRenderer` rendering `0`–`999` onto bounded `Bitmap`s + optional label.
-3. `PocIncrementAction` using `DoubleTapDetector` (`450 ms` default) and DataStore counter.
-4. Minimal `MainActivity` button for `AppWidgetManager.requestPinAppWidget` (`API 26+`) and reset.
-
-### PoC Pass Criteria
-- **Warm double-taps:** >= 19/20 rapid double-taps increment by `1`.
-- **Single taps (> 1s apart):** 0/20 increment.
-- **Burst taps (3–4 rapid taps):** No accidental extra increments after a confirmed double-tap.
-- **Cold-start double-taps (after force-stop, 10 trials):** Document success rate and finalize window (`450–550 ms`).
-- **Resizing:** Clean rendering across `1x1`, `2x1`, `2x2` with zero `TransactionTooLargeException`.
+- **Double-Tap Detection:** `RemoteViews` lacks `OnTouchListener` and `GestureDetector`. `DoubleTapDetector` evaluates `SystemClock.elapsedRealtime()` in memory (`450 ms` default window) with zero disk writes on Tap 1 and no Tap 1 widget re-render.
+- **Dot-Matrix Typography:** `RemoteViews` `TextView` cannot load arbitrary `res/font` files reliably. `DotMatrixRenderer` draws 5×7 circular dots to a tight-fit `ARGB_8888` `Bitmap` shared across `SizeMode.Responsive` buckets (`<= 4` cached bitmaps) well under Android 17's `6 * width * height` byte cap (`IllegalArgumentException`).
+- **Resizing & Corners:** `SizeMode.Responsive` (`96×96 dp`, `190×96 dp`, `190×190 dp`, `4×2` in Phase 3) avoids `SizeMode.Exact` overhead; `cornerRadius(24.dp)` maintains rounded geometry on API 26+.
+- **Glance Session Wakeup:** Idle sessions (~45 s timeout) incur ~`250–300+ ms` `WorkManager` / `JobScheduler` wakeup overhead inherent to Jetpack Glance.

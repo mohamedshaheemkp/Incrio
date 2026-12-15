@@ -44,33 +44,35 @@ import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.incrio.app.data.TrackerRepository
+import com.incrio.app.data.local.BoundWidgetRow
+import com.incrio.app.domain.CountingMode
 import com.incrio.app.poc.DotMatrixGlyphs
 import com.incrio.app.poc.DoubleTapDetector
 import com.incrio.app.poc.IncrioPocWidget
 import com.incrio.app.poc.IncrioPocWidgetReceiver
-import com.incrio.app.poc.PocCounterStore
-import com.incrio.app.poc.WidgetInstanceState
 import kotlinx.coroutines.launch
 
 /**
- * Minimal Phase 1 PoC harness for pinning and managing independent widget instances.
+ * Minimal Phase 2 harness verifying Room persistence, mode toggles, Undo, Reset,
+ * and independent widget synchronization.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val store = PocCounterStore.getInstance(applicationContext)
+        val repository = TrackerRepository.getInstance(applicationContext)
 
         setContent {
-            val widgetsById by store.widgetsState.collectAsState()
-            PocHarnessScreen(store = store, widgetsById = widgetsById)
+            val boundWidgets by repository.boundWidgets.collectAsState(initial = emptyList())
+            WidgetHarnessScreen(repository = repository, boundWidgets = boundWidgets)
         }
     }
 }
 
 @Composable
-private fun PocHarnessScreen(
-    store: PocCounterStore,
-    widgetsById: Map<Int, WidgetInstanceState>
+private fun WidgetHarnessScreen(
+    repository: TrackerRepository,
+    boundWidgets: List<BoundWidgetRow>
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -90,7 +92,14 @@ private fun PocHarnessScreen(
             }
         }
         glanceIdsByWidgetId = mapped
-        store.syncPlacedWidgets(mapped.keys.toList())
+        repository.syncPlacedWidgets(mapped.keys.toList())
+    }
+
+    suspend fun updateAffectedWidgets(widgetIds: List<Int>) {
+        val widget = IncrioPocWidget()
+        widgetIds.forEach { wid ->
+            glanceIdsByWidgetId[wid]?.let { widget.update(context, it) }
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -107,10 +116,9 @@ private fun PocHarnessScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val activeWidgets = remember(glanceIdsByWidgetId, widgetsById) {
-        glanceIdsByWidgetId.keys.sorted().map { id ->
-            widgetsById[id] ?: WidgetInstanceState(appWidgetId = id)
-        }
+    val activeWidgets = remember(glanceIdsByWidgetId, boundWidgets) {
+        val byId = boundWidgets.associateBy { it.appWidgetId }
+        glanceIdsByWidgetId.keys.sorted().mapNotNull { byId[it] }
     }
 
     Surface(
@@ -123,7 +131,7 @@ private fun PocHarnessScreen(
                 .padding(20.dp)
         ) {
             Text(
-                text = "INCRIO · PHASE 1 MULTI-WIDGET POC",
+                text = "INCRIO · PHASE 2 PERSISTENCE",
                 color = Color(0xFF8E8E93),
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace
@@ -216,35 +224,53 @@ private fun PocHarnessScreen(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(activeWidgets, key = { it.appWidgetId }) { widgetState ->
-                        val glanceId = glanceIdsByWidgetId[widgetState.appWidgetId]
+                    items(activeWidgets, key = { it.appWidgetId }) { row ->
                         WidgetManagementCard(
-                            state = widgetState,
+                            row = row,
                             onSaveLabel = { newLabel ->
                                 scope.launch {
-                                    val updated = store.updateLabel(widgetState.appWidgetId, newLabel)
-                                    if (glanceId != null) {
-                                        IncrioPocWidget().update(context, glanceId)
+                                    val result = repository.renameTracker(row.trackerId, newLabel)
+                                    updateAffectedWidgets(result.affectedWidgetIds)
+                                    statusMessage = "Widget #${row.appWidgetId} renamed."
+                                }
+                            },
+                            onToggleMode = {
+                                scope.launch {
+                                    val nextMode = if (row.mode == CountingMode.DAILY) {
+                                        CountingMode.FREQUENCY
+                                    } else {
+                                        CountingMode.DAILY
                                     }
-                                    statusMessage = "Widget #${widgetState.appWidgetId} label set to ${updated.label}."
+                                    val result = repository.setMode(row.trackerId, nextMode)
+                                    updateAffectedWidgets(result.affectedWidgetIds)
+                                    statusMessage = "Widget #${row.appWidgetId} mode set to ${nextMode.name}."
                                 }
                             },
                             onToggleLabel = {
                                 scope.launch {
-                                    val updated = store.toggleLabel(widgetState.appWidgetId)
-                                    if (glanceId != null) {
-                                        IncrioPocWidget().update(context, glanceId)
+                                    val updated = repository.toggleWidgetLabel(row.appWidgetId)
+                                    if (updated != null) {
+                                        updateAffectedWidgets(listOf(row.appWidgetId))
+                                        statusMessage = "Widget #${row.appWidgetId} label ${if (updated.showLabel) "shown" else "hidden"}."
                                     }
-                                    statusMessage = "Widget #${widgetState.appWidgetId} label ${if (updated.showLabel) "shown" else "hidden"}."
+                                }
+                            },
+                            onUndo = {
+                                scope.launch {
+                                    val result = repository.undo(row.trackerId)
+                                    updateAffectedWidgets(result.affectedWidgetIds)
+                                    statusMessage = if (result.applied) {
+                                        "Widget #${row.appWidgetId} undone."
+                                    } else {
+                                        "Widget #${row.appWidgetId} already at 000."
+                                    }
                                 }
                             },
                             onReset = {
                                 scope.launch {
-                                    store.resetCount(widgetState.appWidgetId)
-                                    if (glanceId != null) {
-                                        IncrioPocWidget().update(context, glanceId)
-                                    }
-                                    statusMessage = "Widget #${widgetState.appWidgetId} reset to 000."
+                                    val result = repository.reset(row.trackerId)
+                                    updateAffectedWidgets(result.affectedWidgetIds)
+                                    statusMessage = "Widget #${row.appWidgetId} reset to 000."
                                 }
                             }
                         )
@@ -257,12 +283,14 @@ private fun PocHarnessScreen(
 
 @Composable
 private fun WidgetManagementCard(
-    state: WidgetInstanceState,
+    row: BoundWidgetRow,
     onSaveLabel: (String) -> Unit,
+    onToggleMode: () -> Unit,
     onToggleLabel: () -> Unit,
+    onUndo: () -> Unit,
     onReset: () -> Unit
 ) {
-    var draftLabel by remember(state.appWidgetId, state.label) { mutableStateOf(state.label) }
+    var draftLabel by remember(row.appWidgetId, row.trackerName) { mutableStateOf(row.trackerName) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -278,13 +306,13 @@ private fun WidgetManagementCard(
             ) {
                 Column {
                     Text(
-                        text = "WIDGET #${state.appWidgetId}",
+                        text = "WIDGET #${row.appWidgetId} · ${row.mode.name}",
                         color = Color(0xFF8E8E93),
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = state.label.uppercase(),
+                        text = row.trackerName.uppercase(),
                         color = Color(0xFFF5F5F7),
                         fontSize = 15.sp,
                         fontFamily = FontFamily.Monospace
@@ -292,7 +320,7 @@ private fun WidgetManagementCard(
                 }
 
                 Text(
-                    text = DotMatrixGlyphs.formatCounter(state.count),
+                    text = DotMatrixGlyphs.formatCounter(row.count),
                     color = Color(0xFFF5F5F7),
                     fontSize = 32.sp,
                     fontFamily = FontFamily.Monospace
@@ -337,14 +365,40 @@ private fun WidgetManagementCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
+                    onClick = onToggleMode,
+                    modifier = Modifier.weight(1f),
+                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
+                ) {
+                    Text(
+                        text = if (row.mode == CountingMode.DAILY) "Mode: Daily" else "Mode: Freq",
+                        color = Color(0xFFF5F5F7)
+                    )
+                }
+
+                OutlinedButton(
                     onClick = onToggleLabel,
                     modifier = Modifier.weight(1f),
                     border = BorderStroke(1.dp, Color(0xFF2A2A2F))
                 ) {
                     Text(
-                        text = if (state.showLabel) "Hide Label" else "Show Label",
+                        text = if (row.showLabel) "Hide Label" else "Show Label",
                         color = Color(0xFFF5F5F7)
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onUndo,
+                    modifier = Modifier.weight(1f),
+                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
+                ) {
+                    Text("Undo", color = Color(0xFFF5F5F7))
                 }
 
                 OutlinedButton(

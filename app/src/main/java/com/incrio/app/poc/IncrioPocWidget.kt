@@ -38,11 +38,14 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.incrio.app.data.TrackerRepository
+import com.incrio.app.data.local.BoundWidgetRow
+import com.incrio.app.domain.CountingMode
+import com.incrio.app.domain.TrackerRules
 
 /**
- * Multi-instance Phase 1 PoC widget.
- * Observes state scoped strictly to its own appWidgetId so updates on one widget
- * never recompose unrelated widget instances.
+ * Home-screen Glance widget backed by Room via TrackerRepository.
+ * Collects state scoped strictly to its own appWidgetId.
  */
 class IncrioPocWidget : GlanceAppWidget() {
 
@@ -57,37 +60,45 @@ class IncrioPocWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         if (appWidgetId <= 0) {
-            // Pin preview uses a non-persisted ID (0); render default state without storing it.
-            val previewState = WidgetInstanceState(appWidgetId = 0)
+            val previewRow = BoundWidgetRow(
+                appWidgetId = 0,
+                trackerId = 0L,
+                trackerName = TrackerRules.DEFAULT_TRACKER_NAME,
+                mode = CountingMode.FREQUENCY,
+                count = 0,
+                lastIncrementLocalDate = null,
+                themeId = TrackerRules.DEFAULT_THEME_ID,
+                showLabel = true
+            )
             provideContent {
-                RenderWidget(state = previewState)
+                RenderWidget(row = previewRow)
             }
             return
         }
 
-        val store = PocCounterStore.getInstance(context)
-        val initialState = store.getOrInitWidget(appWidgetId)
+        val repository = TrackerRepository.getInstance(context)
+        val initialRow = repository.getOrInitWidget(appWidgetId)
 
         provideContent {
-            val widgetState by store.flowForWidget(appWidgetId).collectAsState(initial = initialState)
-            RenderWidget(state = widgetState)
+            val widgetRow by repository.flowForWidget(appWidgetId).collectAsState(initial = initialRow)
+            RenderWidget(row = widgetRow)
         }
     }
 
     @Composable
-    private fun RenderWidget(state: WidgetInstanceState) {
+    private fun RenderWidget(row: BoundWidgetRow) {
         val size = LocalSize.current
         val isCompact = size.width < 130.dp && size.height < 130.dp
         val isSquareLarge = size.height >= 130.dp
         val digitBitmap = DotMatrixRenderer.renderCounter(
-            value = state.count,
+            value = row.count,
             dotColor = DOT_COLOR_INT
         )
 
         PocWidgetContent(
-            state = state,
-            showLabel = state.showLabel && !isCompact,
-            showSubtitle = state.showLabel && isSquareLarge,
+            row = row,
+            showLabel = row.showLabel && !isCompact,
+            showSubtitle = row.showLabel && isSquareLarge,
             bitmapProvider = ImageProvider(digitBitmap),
             isCompact = isCompact
         )
@@ -95,14 +106,15 @@ class IncrioPocWidget : GlanceAppWidget() {
 
     @Composable
     private fun PocWidgetContent(
-        state: WidgetInstanceState,
+        row: BoundWidgetRow,
         showLabel: Boolean,
         showSubtitle: Boolean,
         bitmapProvider: ImageProvider,
         isCompact: Boolean
     ) {
-        val displayLabel = state.label.uppercase()
-        val description = "$displayLabel, count ${state.count}. Double tap to increment."
+        val displayLabel = row.trackerName.uppercase()
+        val subtitle = if (row.mode == CountingMode.DAILY) "DAYS DONE" else "TIMES DONE"
+        val description = "$displayLabel, count ${row.count}. Double tap to increment."
         val paddingDp = if (isCompact) 10.dp else 14.dp
 
         Box(
@@ -146,7 +158,7 @@ class IncrioPocWidget : GlanceAppWidget() {
                 if (showSubtitle) {
                     Spacer(modifier = GlanceModifier.height(6.dp))
                     Text(
-                        text = "TIMES DONE",
+                        text = subtitle,
                         style = TextStyle(
                             color = ColorProvider(LABEL_COLOR),
                             fontSize = 10.sp,

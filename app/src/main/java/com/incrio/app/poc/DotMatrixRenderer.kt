@@ -11,7 +11,7 @@ import android.graphics.Paint
  */
 object DotMatrixRenderer {
 
-    private const val MAX_CACHED_BITMAPS = 8
+    private const val MAX_CACHED_BITMAPS = 4
 
     private data class CacheKey(
         val text: String,

@@ -6,10 +6,11 @@ import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
+import com.incrio.app.data.TrackerRepository
 
 /**
- * Evaluates widget taps per appWidgetId and refreshes only the tapped widget
- * when a double-tap is confirmed.
+ * Evaluates widget taps per appWidgetId and refreshes only the affected widget
+ * when a double-tap triggers an increment.
  */
 class PocIncrementAction : ActionCallback {
     override suspend fun onAction(
@@ -19,12 +20,12 @@ class PocIncrementAction : ActionCallback {
     ) {
         val nowElapsedMs = SystemClock.elapsedRealtime()
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(glanceId)
-        val outcome = PocCounterStore.getInstance(context).handleTap(
+        val result = TrackerRepository.getInstance(context).handleWidgetTap(
             appWidgetId = appWidgetId,
             currentElapsedMs = nowElapsedMs
         )
 
-        if (outcome.triggered) {
+        if (result.incremented) {
             IncrioPocWidget().update(context, glanceId)
         }
     }

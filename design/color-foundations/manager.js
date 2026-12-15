@@ -157,10 +157,16 @@ async function operate({task,mode,role,apply}){
   const c=get(prefix+names[index])||get(prefix+names[0])
   const m=c&&unique(c.modes,mode)
   if(!m)throw Error('Sync color tokens first.')
-  function paint(k){
-    const v=find(c,k)
+  function appearance(i){
+    const collection=get(prefix+names[i])||get(prefix+names[0])
+    const target=collection&&unique(collection.modes,modes[i])
+    if(!target)throw Error('Missing appearance: '+modes[i])
+    return {collection,target}
+  }
+  function paint(k,i=index){
+    const v=find(appearance(i).collection,k)
     if(!v)throw Error('Missing '+k)
-    return figma.variables.setBoundVariableForPaint({type:'SOLID',color:rgb(primitives[semantic[components[k]||k][index]])},'color',v)
+    return figma.variables.setBoundVariableForPaint({type:'SOLID',color:rgb(primitives[semantic[components[k]||k][i]])},'color',v)
   }
   if(task==='bind'){
     const selected=figma.currentPage.selection
@@ -198,7 +204,7 @@ async function operate({task,mode,role,apply}){
     }
     items.push(o)
   },()=>mode)
-  for(const o of items)paint(o.c)
+  for(const o of items)paint(o.c,o.mode)
   if(!apply)return (prior?'Refresh untouched layers in ':'Create ')+title
   await Promise.all(roles.map(t=>figma.loadFontAsync(t.fontName)))
   const frame=prior||figma.createFrame()
@@ -206,18 +212,22 @@ async function operate({task,mode,role,apply}){
     page.appendChild(frame)
     frame.x=Math.max(0,...page.children.filter(n=>n!==frame).map(n=>n.x+n.width))+120
     frame.y=-331
-    frame.resize(isSpec?1200:task==='widget'?190:584,isSpec?2540:task==='widget'?190:1300)
+    frame.resize(isSpec?1200:task==='widget'?190:584,isSpec?specHeight:task==='widget'?190:1300)
     frame.fills=[]
     frame.name=title+(isSpec?" • For review":" • Approved")
     frame.setPluginData('proof',key)
     frame.setExplicitVariableModeForCollection(c,m.modeId)
   }
+  if(isSpec&&prior&&frame.height!==specHeight){
+    if(frame.locked||frame.width!==1200||frame.height!==2540)throw Error('Custom frame size preserved. Review layout bounds.')
+    frame.resize(1200,specHeight)
+  }
   const snapshot=n=>json([n.name,n.x,n.y,n.width,n.height,n.fills,n.cornerRadius,n.characters,n.textStyleId,n.visible,n.locked,n.rotation])
-  const existing=frame.children
+  const existing=new Map(frame.children.map(n=>[n.getPluginData('slot'),n]))
   let skipped=0
   for(const [i,o] of items.entries()){
     const slot='slot'+i
-    let n=existing.find(child=>child.getPluginData('slot')===slot)
+    let n=existing.get(slot)
     if(n){
       if(frame.locked||n.locked||snapshot(n)!==n.getPluginData('baseline')){skipped++;continue}
     }else{
@@ -238,14 +248,19 @@ async function operate({task,mode,role,apply}){
         if(typeof key==='string')n.setBoundVariable(field,find(numbers,key))
       }
     }
-    n.x=o.x;n.y=o.y;n.fills=[paint(o.c)]
+    n.x=o.x;n.y=o.y;n.fills=[paint(o.c,o.mode)]
+    if(o.mode!==undefined){
+      const {collection,target}=appearance(o.mode)
+      if(collection.modes.length>1)n.setExplicitVariableModeForCollection(collection,target.modeId)
+    }
     n.setPluginData('baseline',snapshot(n))
     n.setPluginData('source',desired)
   }
   if(isSpec){
     await figma.setCurrentPageAsync(page)
-    figma.viewport.scrollAndZoomIntoView([frame])
-    const overflow=frame.children.filter(n=>n.x<0||n.y<0||n.x+n.width>1200.1||n.y+n.height>2540.1)
+    const samples=frame.children.filter(n=>n.y>=2540)
+    figma.viewport.scrollAndZoomIntoView(samples.length?samples:[frame])
+    const overflow=frame.children.filter(n=>n.x<0||n.y<0||n.x+n.width>1200.1||n.y+n.height>specHeight+.1)
     return 'Layout '+frame.id+' · '+frame.children.length+' layers · '+skipped+' skipped · '+overflow.length+' out of bounds. '+Object.keys(layout).length+' values verified.'
   }
   return title+' · '+skipped+' edited or deleted layers skipped.'

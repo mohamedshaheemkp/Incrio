@@ -4,14 +4,15 @@ for(const [key,v] of Object.entries(tokens)){const [g,n]=key.split('/');if(!grou
 const palette=require('../color-foundations/tokens.json')
 const roles=['Surface/Canvas','Surface/Card','Text/Primary','Text/Secondary','Action/Default',
   'Surface/Selected','Border/Divider','Widget/Surface','Surface/Raised','Border/Control',
-  'Feedback/Error','Widget/Count','Widget/Label','Border/Focus']
-const colors=roles.map(k=>palette.primitives[palette.semantic[k][0]])
+  'Feedback/Error','Widget/Count','Widget/Label','Border/Focus','Counter/Value']
+const colors=palette.modes.map((_,i)=>roles.map(k=>palette.primitives[palette.semantic[k][i]]))
+const height=3456
 const shapes=[]
 const R=(x,y,w,h,c=1,r=0)=>shapes.push({x,y,w,h,c,r})
 const T=(x,y,text,style=2,c=2)=>shapes.push({x,y,text,style,c})
 const styles=require('../color-foundations/type.json')
 const value=v=>typeof v==='string'?tokens[v]:v
-R(0,0,1200,2540,0)
+R(0,0,1200,height,0)
 T(48,36,'Layout foundations',0);T(912,48,'INCRIO    /    FOR APPROVAL    •    DP',5,4)
 T(48,106,'01    Spacing and sizing',1)
 R(48,154,1104,160,1,'Radius/card')
@@ -73,18 +74,18 @@ T(48,1800,'07    Counter fit',1)
 R(48,1850,1104,244,1,'Radius/card')
 // Equal pitch on both axes. These specimens use a 1x reference density.
 const digits={'0':[14,17,17,17,17,17,14],'2':[14,17,1,6,8,16,31],'4':[2,6,10,18,31,2,2]}
-function count(x,y,w,h,pad,str){
+function count(x,y,w,h,pad,str,kind="sample"){
   const cols=7*str.length-2
   const pitch=Math.floor(Math.min((w-2*pad)/cols,(h-2*pad)/7))
   if(pitch<2)throw Error('Counter does not fit')
-  R(x,y,w,h,7,'Widget/fallbackRadius')
+  if(kind!=='app')R(x,y,w,h,7,'Widget/fallbackRadius')
   const left=x+(w-cols*pitch)/2,top=y+(h-7*pitch)/2
   Array.from(str).forEach((d,i)=>digits[d].forEach((bits,row)=>{
     for(let col=0;col<5;col++)if(bits&(16>>col)){
-      R(left+(7*i+col+.12)*pitch,top+(row+.12)*pitch,.76*pitch,.76*pitch,11,.38*pitch)
+      R(left+(7*i+col+.12)*pitch,top+(row+.12)*pitch,.76*pitch,.76*pitch,kind==="app"?14:11,.38*pitch)
     }
   }))
-  T(x,y+h+16,pitch+' px pitch',3)
+  if(kind==="sample")T(x,y+h+16,pitch+' px pitch',3)
 }
 count(80,1890,96,96,12,'024')
 count(218,1890,190,96,12,'024')
@@ -113,4 +114,37 @@ for(const [x,correct] of [[48,true],[612,false]]){
   T(x+180,2348,correct?'Clears navigation inset':'Overlaps navigation inset',4)
 }
 T(48,2472,'4 dp spacing rhythm     /     Host sizes, insets and fine strokes are independent of the spacing scale.',4,3)
-module.exports={tokens,shapes,styles,colors,roles,value}
+
+// Append specimens so the original diagram slots keep their identity.
+T(48,2540,'09    Appearance follows Android',1)
+T(48,2584,'Keep the active tracker and count when the system changes. Resolve each appearance independently.',2)
+for(const [mode,label] of palette.modes.entries()){
+  const x=48+mode*280
+  T(x,2644,label,3)
+  const start=shapes.length
+  R(x,2680,264,400,9,17)
+  R(x+1,2681,262,398,0,16)
+  T(x+16,2704,'BASE    /    TRACKERS',5)
+  R(x+16,2740,232,156,1,'Radius/card')
+  T(x+32,2756,'Reading',1)
+  R(x+208,2768,16,3,2,1)
+  R(x+214.5,2761.5,3,16,2,1)
+  count(x+32,2800,152,56,0,'024','app')
+  T(x+32,2864,'DAYS DONE',5)
+  R(x+16,2908,232,44,8,12)
+  T(x+32,2920,'Elevated  /  Edit goal',3)
+  count(x+16,2968,96,96,12,'024','widget')
+  T(x+128,2984,'GLANCE',5)
+  T(x+128,3012,'Compact',4)
+  for(const o of shapes.slice(start))o.mode=mode
+}
+T(48,3120,'10    Essential labels',1)
+for(const [x,ok] of [[48,true],[612,false]]){
+  R(x,3170,540,164,1,'Radius/card')
+  T(x+24,3190,ok?'Correct   /   Primary ink':'Avoid   /   Secondary ink for critical values',3,ok?4:10)
+  T(x+24,3232,'DAILY GOAL     30 MINUTES',5,ok?2:3)
+  T(x+24,3276,ok?'15.92:1    Meets the small-label target.':'6.33:1    Passes AA, below the 7:1 target.',2)
+}
+T(48,3368,'System change    /    Repaint text and icons, refresh bitmap ink and preserve progress. No manual restart.',2)
+T(48,3404,'Use opaque surfaces. Keep the same hierarchy in the app and widget, including when contrast increases.',4,3)
+module.exports={tokens,shapes,styles,colors,roles,value,height}

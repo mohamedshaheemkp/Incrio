@@ -19,6 +19,8 @@ for(const [i,mode] of modes.entries()){
   function test(f,b,graphic=false){
     const a=luminance(color(f))+.05,c=luminance(color(b))+.05
     const ratio=Math.max(a/c,c/a),min=graphic?(i<2?3:4.5):(i<2?4.5:7)
+    if(/^(Text\/Primary|Counter\/Value|Widget\/Label|Widget\/Count|Counter\/On widget)$/.test(f))
+      assert(ratio>=7,mode+' · '+f+' on '+b+' below 7:1')
     rows.push([mode,f,b,color(f),color(b),ratio.toFixed(3),min,ratio>=min?'PASS':'FAIL'])
   }
   for(const b of keys.filter(k=>k.startsWith('Surface/'))){

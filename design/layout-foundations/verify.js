@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {tokens:t,shapes,value}=require('./code')
+const {tokens:t,shapes,value,height}=require('./code')
 for(const [key,n] of Object.entries(t)){
   if(/^(Space|Size|Icon|Touch)\//.test(key))assert.equal(n%4,0,key)
 }
@@ -15,7 +15,7 @@ for(const [width,expected] of [[320,4],[599,4],[600,8],[839,8],[840,12],[1200,12
 for(const o of shapes){
   assert(o.x>=0&&o.y>=0)
   if(!o.text){
-    assert(o.x+value(o.w)<=1200&&o.y+value(o.h)<=2540)
+    assert(o.x+value(o.w)<=1200&&o.y+value(o.h)<=height)
     assert(value(o.r)<=Math.min(value(o.w),value(o.h))/2+.001)
   }
 }

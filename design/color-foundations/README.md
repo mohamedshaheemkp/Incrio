@@ -14,7 +14,7 @@ Use the local Figma Desktop plugin for routine work. No network, MCP or package 
 
 - Color and layout sync add missing variables and update values only when the stored baseline still matches. Conflicting values are preserved. Typography adds missing styles only. Resolve conflicting names, renames and migrations manually before syncing. Removed tokens are never automatically deleted.
 - Generate one appearance, all proofs, or a standalone widget preview. Managed frame metadata and layer slots identify reruns. Manual layer edits and removed slots are skipped. Keep slot order stable when editing board.js. Reordering or adding layers in the middle requires a migration. Legacy unmanaged previews are preserved.
-- To update a screen, widget or existing component, select a single solid-fill layer, choose the binding and inspect the exact selection. Applying explicitly changes its fill binding. Do not apply to protected artwork. No component library, instance detachment or whole-screen replacement occurs.
+- To update a screen, widget or existing component, select a single solid-fill layer, choose the binding and inspect the exact selection. Applying explicitly changes its fill binding. Do not apply to protected artwork. Only Phase 6.1 icon masters are created. There is no automatic publication, instance detachment or whole-screen replacement.
 - Desktop verification on December 15, 2026 covered import, readback, color sync, four native proofs and repeat sync. All 159 color values and references matched, including 124 aliases. Repeat sync wrote zero values. Layout sync was also verified in Desktop. Typography writes, selected-layer binding, standalone widget generation and multi-mode plan behavior were not exercised on the live file.
 
 ## Layout review
@@ -23,3 +23,7 @@ Run node build.js after changing diagram definitions or numeric tokens. Run node
 
 Incrio / Layout contains 52 FLOAT variables including unitless column counts. Direct measurements use variable bindings. The scaled grids, calculated counter positions and labels are generated at build time. Inspect and reapply after source changes. Keep the existing frame and its managed layer order to preserve user edits. Desktop verified frame 21:979 and repeat sync with zero added variables or changed values.
 The layout operation extends frame 21:979 in place. It accepts the original 1200 × 2540 frame and preserves custom frame sizes by stopping for review. Sections 09 and 10 use four independent semantic mappings. The original 333 slots remain stable. Desktop verified 762 layers and 52 numeric values after a repeat sync. Run node build.js to enforce the 7:1 small-label and counter checks alongside the full contrast report.
+
+## Phase 6.1
+
+Follow the [manual icon workflow](../iconography/README.md). The existing manifest now includes Mark layout approved, selective SVG icon masters and a four-appearance review board. The SVGs are bundled by build.js. No live icon generation has been performed. Test with node ../iconography/test.js.

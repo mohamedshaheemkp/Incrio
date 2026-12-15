@@ -18,7 +18,7 @@ function signature(v){
 function typography(t){
   return json([t.fontName.family,t.fontName.style,t.fontSize,t.lineHeight.value,t.letterSpacing.value])
 }
-async function operate({task,mode,role,apply}){
+async function operate({task,mode,role,apply,ids=[]}){
   const page=unique(figma.root.children,'Brand Identity')
   if(!page)throw Error('Open the Incrio file containing Brand Identity.')
   const collections=await figma.variables.getLocalVariableCollectionsAsync()
@@ -168,6 +168,9 @@ async function operate({task,mode,role,apply}){
     if(!v)throw Error('Missing '+k)
     return figma.variables.setBoundVariableForPaint({type:'SOLID',color:rgb(primitives[semantic[components[k]||k][i]])},'color',v)
   }
+  if(['icons','iconGuide','layoutStatus'].includes(task)){
+    return iconOperation({task,ids,apply,page,roles,paint,appearance})
+  }
   if(task==='bind'){
     const selected=figma.currentPage.selection
     const n=selected[0]
@@ -214,7 +217,7 @@ async function operate({task,mode,role,apply}){
     frame.y=-331
     frame.resize(isSpec?1200:task==='widget'?190:584,isSpec?specHeight:task==='widget'?190:1300)
     frame.fills=[]
-    frame.name=title+(isSpec?" • For review":" • Approved")
+    frame.name=title+" • Approved"
     frame.setPluginData('proof',key)
     frame.setExplicitVariableModeForCollection(c,m.modeId)
   }
@@ -266,13 +269,13 @@ async function operate({task,mode,role,apply}){
   return title+' · '+skipped+' edited or deleted layers skipped.'
 }
 figma.showUI(__html__,{width:400,height:490})
-figma.ui.postMessage({keys,modes})
+figma.ui.postMessage({keys,modes,icons:iconData.catalog.map(item=>item.id)})
 let ticket='',busy=false
 figma.ui.onmessage=async msg=>{
   if(busy)return
   busy=true
   try{
-    const request=json([msg.task,msg.mode,msg.role,figma.currentPage.id,figma.currentPage.selection.map(n=>[n.id,'fills' in n?n.fills:null])])
+    const request=json([msg.task,msg.mode,msg.role,msg.ids,figma.currentPage.id,figma.currentPage.selection.map(n=>[n.id,'fills' in n?n.fills:null])])
     if(msg.apply&&ticket!==request)throw Error('Selection changed. Inspect again.')
     ticket=''
     const message=await operate(msg)

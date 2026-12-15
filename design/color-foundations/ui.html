@@ -3,12 +3,15 @@
 body{font:13px/1.5 Inter,Arial,sans-serif;margin:18px;color:#212224}
 h2{margin:0 0 4px} select,button{padding:9px;font:inherit;border:1px solid #6B7C73;border-radius:8px;background:white;color:inherit}
 select{width:100%;margin:4px 0 10px}button{cursor:pointer}button:disabled{opacity:.5}
-#run{background:#066839;color:white}pre{white-space:pre-wrap;max-height:195px;overflow:auto;font:12px/1.5 monospace}
+#run{background:#066839;color:white}pre{white-space:pre-wrap;max-height:100px;overflow:auto;font:12px/1.5 monospace}
 </style>
 <h2>Incrio Design Manager</h2>
-<p>Inspect first. Existing unrecognized edits are skipped. No component creation or publishing.</p>
+<p>Inspect first. Existing unrecognized edits are skipped. Only selected icon masters can be created. No publishing.</p>
 <label>Operation<select id="task">
 <option value="check">Desktop check · read only</option>
+<option value="layoutStatus">Mark layout approved</option>
+<option value="icons">06.1 · Generate selected icons</option>
+<option value="iconGuide">06.1 · Build icon review</option>
 <option value="syncLayout">Layout review + approved color labels</option>
 <option value="spec">Layout + appearance diagrams</option>
 <option value="approve">Approve color labels only</option>
@@ -19,6 +22,8 @@ select{width:100%;margin:4px 0 10px}button{cursor:pointer}button:disabled{opacit
 <option value="widget">Generate or refresh widget proof</option>
 <option value="bind">Bind selected screen, widget or component layer</option>
 </select></label>
+<div id="choices" hidden><label><input type="checkbox" id="every"> Select all icons</label>
+<div id="symbols" style="display:grid;grid-template-columns:1fr 1fr;max-height:133px;overflow:auto;margin:6px 0 12px"></div></div>
 <label id="appearance">Appearance<select id="mode"></select></label>
 <label id="token">Solid fill token<select id="role"></select></label>
 <button id="check">Inspect</button> <button id="run" disabled>Apply selection</button>
@@ -27,12 +32,13 @@ select{width:100%;margin:4px 0 10px}button{cursor:pointer}button:disabled{opacit
 const el=id=>document.getElementById(id)
 function reset(){
  el('run').disabled=true
+ el('choices').hidden=el('task').value!=='icons'
  el('token').hidden=el('task').value!=='bind'
  el('appearance').hidden=!['bind','proof','widget'].includes(el('task').value)
 }
 function send(apply){
  el('check').disabled=el('run').disabled=true
- const msg={apply}
+ const msg={apply,ids:[...document.querySelectorAll('#symbols input:checked')].map(n=>n.value)}
  for(const key of ['task','mode','role'])msg[key]=el(key).value
  parent.postMessage({pluginMessage:msg},'*')
 }
@@ -41,6 +47,13 @@ onmessage=e=>{
  if(!m)return
  if(m.modes){
    for(const [id,list] of [['mode',m.modes],['role',m.keys]])for(const name of list)el(id).add(new Option(name,name))
+   for(const id of m.icons){
+     const label=document.createElement('label'),input=document.createElement('input')
+     input.type='checkbox';input.value=id
+     input.onchange=()=>{el('every').checked=!document.querySelector('#symbols input:not(:checked)');reset()}
+     label.append(input,' '+id);el('symbols').append(label)
+   }
+   el('every').onchange=()=>{for(const n of document.querySelectorAll('#symbols input'))n.checked=el('every').checked;reset()}
    reset()
    send(false)
  }else{

@@ -1,0 +1,80 @@
+[
+  {
+    "id": "add",
+    "name": "Create tracker",
+    "description": "Create tracker",
+    "mirror": false
+  },
+  {
+    "id": "widgets",
+    "name": "Pin widget",
+    "description": "Pin Reading widget",
+    "mirror": false
+  },
+  {
+    "id": "sync",
+    "name": "Sync",
+    "description": "Sync widgets",
+    "mirror": false
+  },
+  {
+    "id": "edit",
+    "name": "Edit tracker",
+    "description": "Edit Reading",
+    "mirror": false
+  },
+  {
+    "id": "check",
+    "name": "Save",
+    "description": "Save label",
+    "mirror": false
+  },
+  {
+    "id": "visibility",
+    "name": "Show label",
+    "description": "Show Reading label",
+    "mirror": false
+  },
+  {
+    "id": "visibility_off",
+    "name": "Hide label",
+    "description": "Hide Reading label",
+    "mirror": false
+  },
+  {
+    "id": "undo",
+    "name": "Undo",
+    "description": "Undo last Reading increment",
+    "mirror": true
+  },
+  {
+    "id": "restart_alt",
+    "name": "Reset",
+    "description": "Reset Reading count",
+    "mirror": false
+  },
+  {
+    "id": "history",
+    "name": "History",
+    "description": "View Reading history",
+    "mirror": false
+  },
+  {
+    "id": "arrow_back",
+    "name": "Back",
+    "description": "Back to trackers",
+    "mirror": true
+  },
+  {
+    "id": "close",
+    "name": "Dismiss",
+    "description": "Dismiss reset confirmation",
+    "mirror": false
+  },
+  {
+    "id": "widgets_selected",
+    "name": "Selected widget",
+    "description": "Reading widget, selected",
+    "mirror": false
+  }
+]

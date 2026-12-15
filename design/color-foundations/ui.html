@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8">
+<style>
+body{font:13px/1.5 Inter,Arial,sans-serif;margin:18px;color:#212224}
+h2{margin:0 0 4px} select,button{padding:9px;font:inherit;border:1px solid #6B7C73;border-radius:8px;background:white;color:inherit}
+select{width:100%;margin:4px 0 10px}button{cursor:pointer}button:disabled{opacity:.5}
+#run{background:#066839;color:white}pre{white-space:pre-wrap;max-height:195px;overflow:auto;font:12px/1.5 monospace}
+</style>
+<h2>Incrio Design Manager</h2>
+<p>Inspect first. Existing unrecognized edits are skipped. No component creation or publishing.</p>
+<label>Operation<select id="task">
+<option value="check">Desktop check · read only</option>
+<option value="colors">Sync color variables and aliases</option>
+<option value="type">Add missing typography styles</option>
+<option value="layout">Sync layout variables</option>
+<option value="all">All four color proofs</option><option value="proof">Generate or refresh color proofs</option>
+<option value="widget">Generate or refresh widget proof</option>
+<option value="bind">Bind selected screen, widget or component layer</option>
+</select></label>
+<label id="appearance">Appearance<select id="mode"></select></label>
+<label id="token">Solid fill token<select id="role"></select></label>
+<button id="check">Inspect</button> <button id="run" disabled>Apply selection</button>
+<pre id="report" aria-live="polite">Ready for a read-only check.</pre>
+<script>
+const el=id=>document.getElementById(id)
+function reset(){
+ el('run').disabled=true
+ el('token').hidden=el('task').value!=='bind'
+ el('appearance').hidden=!['bind','proof','widget'].includes(el('task').value)
+}
+function send(apply){
+ el('check').disabled=el('run').disabled=true
+ const msg={apply}
+ for(const key of ['task','mode','role'])msg[key]=el(key).value
+ parent.postMessage({pluginMessage:msg},'*')
+}
+onmessage=e=>{
+ const m=e.data.pluginMessage
+ if(!m)return
+ if(m.modes){
+   for(const [id,list] of [['mode',m.modes],['role',m.keys]])for(const name of list)el(id).add(new Option(name,name))
+   reset()
+   send(false)
+ }else{
+   el('report').textContent=m.message
+   el('check').disabled=false
+   el('run').disabled=!m.ready
+ }
+}
+document.querySelectorAll('select').forEach(s=>s.onchange=reset)
+el('check').onclick=()=>send(false)
+el('run').onclick=()=>send(true)
+reset()
+</script>

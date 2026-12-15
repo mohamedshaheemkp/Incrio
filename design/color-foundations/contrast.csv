@@ -1,0 +1,269 @@
+Mode,Foreground,Background,Ink,Surface,Ratio,Minimum,Result
+Light,Text/Primary,Surface/Canvas,212224,F4F7F5,14.761,4.5,PASS
+Light,Text/Secondary,Surface/Canvas,51645A,F4F7F5,5.864,4.5,PASS
+Light,Text/Link,Surface/Canvas,0A5C36,F4F7F5,7.497,4.5,PASS
+Light,Border/Control,Surface/Canvas,6B7C73,F4F7F5,4.094,3,PASS
+Light,Border/Focus,Surface/Canvas,066839,F4F7F5,6.390,3,PASS
+Light,Action/Default,Surface/Canvas,066839,F4F7F5,6.390,3,PASS
+Light,Action/Hover,Surface/Canvas,0A5C36,F4F7F5,7.497,3,PASS
+Light,Action/Pressed,Surface/Canvas,0F5132,F4F7F5,8.679,3,PASS
+Light,Feedback/Success,Surface/Canvas,066839,F4F7F5,6.390,4.5,PASS
+Light,Feedback/Warning,Surface/Canvas,824800,F4F7F5,6.769,4.5,PASS
+Light,Feedback/Error,Surface/Canvas,A52433,F4F7F5,6.714,4.5,PASS
+Light,Feedback/Info,Surface/Canvas,195797,F4F7F5,6.828,4.5,PASS
+Light,Text/Tertiary,Surface/Canvas,596C61,F4F7F5,5.202,4.5,PASS
+Light,Counter/Value,Surface/Canvas,212224,F4F7F5,14.761,4.5,PASS
+Light,Text/Primary,Surface/Card,212224,FFFFFF,15.922,4.5,PASS
+Light,Text/Secondary,Surface/Card,51645A,FFFFFF,6.325,4.5,PASS
+Light,Text/Link,Surface/Card,0A5C36,FFFFFF,8.086,4.5,PASS
+Light,Border/Control,Surface/Card,6B7C73,FFFFFF,4.416,3,PASS
+Light,Border/Focus,Surface/Card,066839,FFFFFF,6.892,3,PASS
+Light,Action/Default,Surface/Card,066839,FFFFFF,6.892,3,PASS
+Light,Action/Hover,Surface/Card,0A5C36,FFFFFF,8.086,3,PASS
+Light,Action/Pressed,Surface/Card,0F5132,FFFFFF,9.361,3,PASS
+Light,Feedback/Success,Surface/Card,066839,FFFFFF,6.892,4.5,PASS
+Light,Feedback/Warning,Surface/Card,824800,FFFFFF,7.302,4.5,PASS
+Light,Feedback/Error,Surface/Card,A52433,FFFFFF,7.241,4.5,PASS
+Light,Feedback/Info,Surface/Card,195797,FFFFFF,7.365,4.5,PASS
+Light,Text/Tertiary,Surface/Card,596C61,FFFFFF,5.611,4.5,PASS
+Light,Counter/Value,Surface/Card,212224,FFFFFF,15.922,4.5,PASS
+Light,Text/Primary,Surface/Raised,212224,EAF0EC,13.779,4.5,PASS
+Light,Text/Secondary,Surface/Raised,51645A,EAF0EC,5.473,4.5,PASS
+Light,Text/Link,Surface/Raised,0A5C36,EAF0EC,6.998,4.5,PASS
+Light,Border/Control,Surface/Raised,6B7C73,EAF0EC,3.821,3,PASS
+Light,Border/Focus,Surface/Raised,066839,EAF0EC,5.965,3,PASS
+Light,Action/Default,Surface/Raised,066839,EAF0EC,5.965,3,PASS
+Light,Action/Hover,Surface/Raised,0A5C36,EAF0EC,6.998,3,PASS
+Light,Action/Pressed,Surface/Raised,0F5132,EAF0EC,8.101,3,PASS
+Light,Feedback/Success,Surface/Raised,066839,EAF0EC,5.965,4.5,PASS
+Light,Feedback/Warning,Surface/Raised,824800,EAF0EC,6.319,4.5,PASS
+Light,Feedback/Error,Surface/Raised,A52433,EAF0EC,6.267,4.5,PASS
+Light,Feedback/Info,Surface/Raised,195797,EAF0EC,6.373,4.5,PASS
+Light,Text/Tertiary,Surface/Raised,596C61,EAF0EC,4.856,4.5,PASS
+Light,Counter/Value,Surface/Raised,212224,EAF0EC,13.779,4.5,PASS
+Light,Text/Primary,Surface/Selected,212224,E1F5EA,13.989,4.5,PASS
+Light,Text/Secondary,Surface/Selected,51645A,E1F5EA,5.557,4.5,PASS
+Light,Text/Link,Surface/Selected,0A5C36,E1F5EA,7.104,4.5,PASS
+Light,Border/Control,Surface/Selected,6B7C73,E1F5EA,3.880,3,PASS
+Light,Border/Focus,Surface/Selected,066839,E1F5EA,6.055,3,PASS
+Light,Action/Default,Surface/Selected,066839,E1F5EA,6.055,3,PASS
+Light,Action/Hover,Surface/Selected,0A5C36,E1F5EA,7.104,3,PASS
+Light,Action/Pressed,Surface/Selected,0F5132,E1F5EA,8.225,3,PASS
+Light,Feedback/Success,Surface/Selected,066839,E1F5EA,6.055,4.5,PASS
+Light,Feedback/Warning,Surface/Selected,824800,E1F5EA,6.415,4.5,PASS
+Light,Feedback/Error,Surface/Selected,A52433,E1F5EA,6.362,4.5,PASS
+Light,Feedback/Info,Surface/Selected,195797,E1F5EA,6.471,4.5,PASS
+Light,Text/Tertiary,Surface/Selected,596C61,E1F5EA,4.930,4.5,PASS
+Light,Counter/Value,Surface/Selected,212224,E1F5EA,13.989,4.5,PASS
+Light,Action/On,Action/Default,FFFFFF,066839,6.892,4.5,PASS
+Light,Action/On,Action/Hover,FFFFFF,0A5C36,8.086,4.5,PASS
+Light,Action/On,Action/Pressed,FFFFFF,0F5132,9.361,4.5,PASS
+Light,Action/On disabled,Action/Disabled,51645A,DCE5E0,4.917,4.5,PASS
+Light,Widget/Count,Widget/Surface,FFFFFF,14452F,10.926,4.5,PASS
+Light,Widget/Label,Widget/Surface,E1F5EA,14452F,9.599,4.5,PASS
+Light,Button/Label,Button/Fill,FFFFFF,066839,6.892,4.5,PASS
+Light,Field/Outline,Surface/Card,6B7C73,FFFFFF,4.416,3,PASS
+Light,Field/Focus,Surface/Canvas,066839,F4F7F5,6.390,3,PASS
+Light,Text/Primary,Tracker/Selected,212224,E1F5EA,13.989,4.5,PASS
+Light,Counter/On widget,Widget/Surface,FFFFFF,14452F,10.926,4.5,PASS
+Dark,Text/Primary,Surface/Canvas,F4F7F5,121917,16.540,4.5,PASS
+Dark,Text/Secondary,Surface/Canvas,BCCBC4,121917,10.600,4.5,PASS
+Dark,Text/Link,Surface/Canvas,79DCAA,121917,10.730,4.5,PASS
+Dark,Border/Control,Surface/Canvas,93A89D,121917,7.075,3,PASS
+Dark,Border/Focus,Surface/Canvas,A2EAC5,121917,12.838,3,PASS
+Dark,Action/Default,Surface/Canvas,79DCAA,121917,10.730,3,PASS
+Dark,Action/Hover,Surface/Canvas,A2EAC5,121917,12.838,3,PASS
+Dark,Action/Pressed,Surface/Canvas,57C693,121917,8.414,3,PASS
+Dark,Feedback/Success,Surface/Canvas,79DCAA,121917,10.730,4.5,PASS
+Dark,Feedback/Warning,Surface/Canvas,FFD18A,121917,12.521,4.5,PASS
+Dark,Feedback/Error,Surface/Canvas,FFA6AD,121917,9.608,4.5,PASS
+Dark,Feedback/Info,Surface/Canvas,9DCAFF,121917,10.471,4.5,PASS
+Dark,Text/Tertiary,Surface/Canvas,A5B6AD,121917,8.405,4.5,PASS
+Dark,Counter/Value,Surface/Canvas,F4F7F5,121917,16.540,4.5,PASS
+Dark,Text/Primary,Surface/Card,F4F7F5,212224,14.761,4.5,PASS
+Dark,Text/Secondary,Surface/Card,BCCBC4,212224,9.460,4.5,PASS
+Dark,Text/Link,Surface/Card,79DCAA,212224,9.576,4.5,PASS
+Dark,Border/Control,Surface/Card,93A89D,212224,6.314,3,PASS
+Dark,Border/Focus,Surface/Card,A2EAC5,212224,11.457,3,PASS
+Dark,Action/Default,Surface/Card,79DCAA,212224,9.576,3,PASS
+Dark,Action/Hover,Surface/Card,A2EAC5,212224,11.457,3,PASS
+Dark,Action/Pressed,Surface/Card,57C693,212224,7.509,3,PASS
+Dark,Feedback/Success,Surface/Card,79DCAA,212224,9.576,4.5,PASS
+Dark,Feedback/Warning,Surface/Card,FFD18A,212224,11.175,4.5,PASS
+Dark,Feedback/Error,Surface/Card,FFA6AD,212224,8.575,4.5,PASS
+Dark,Feedback/Info,Surface/Card,9DCAFF,212224,9.345,4.5,PASS
+Dark,Text/Tertiary,Surface/Card,A5B6AD,212224,7.502,4.5,PASS
+Dark,Counter/Value,Surface/Card,F4F7F5,212224,14.761,4.5,PASS
+Dark,Text/Primary,Surface/Raised,F4F7F5,1D2E28,13.211,4.5,PASS
+Dark,Text/Secondary,Surface/Raised,BCCBC4,1D2E28,8.467,4.5,PASS
+Dark,Text/Link,Surface/Raised,79DCAA,1D2E28,8.571,4.5,PASS
+Dark,Border/Control,Surface/Raised,93A89D,1D2E28,5.652,3,PASS
+Dark,Border/Focus,Surface/Raised,A2EAC5,1D2E28,10.254,3,PASS
+Dark,Action/Default,Surface/Raised,79DCAA,1D2E28,8.571,3,PASS
+Dark,Action/Hover,Surface/Raised,A2EAC5,1D2E28,10.254,3,PASS
+Dark,Action/Pressed,Surface/Raised,57C693,1D2E28,6.721,3,PASS
+Dark,Feedback/Success,Surface/Raised,79DCAA,1D2E28,8.571,4.5,PASS
+Dark,Feedback/Warning,Surface/Raised,FFD18A,1D2E28,10.002,4.5,PASS
+Dark,Feedback/Error,Surface/Raised,FFA6AD,1D2E28,7.675,4.5,PASS
+Dark,Feedback/Info,Surface/Raised,9DCAFF,1D2E28,8.364,4.5,PASS
+Dark,Text/Tertiary,Surface/Raised,A5B6AD,1D2E28,6.714,4.5,PASS
+Dark,Counter/Value,Surface/Raised,F4F7F5,1D2E28,13.211,4.5,PASS
+Dark,Text/Primary,Surface/Selected,F4F7F5,18392B,11.736,4.5,PASS
+Dark,Text/Secondary,Surface/Selected,BCCBC4,18392B,7.521,4.5,PASS
+Dark,Text/Link,Surface/Selected,79DCAA,18392B,7.614,4.5,PASS
+Dark,Border/Control,Surface/Selected,93A89D,18392B,5.020,3,PASS
+Dark,Border/Focus,Surface/Selected,A2EAC5,18392B,9.109,3,PASS
+Dark,Action/Default,Surface/Selected,79DCAA,18392B,7.614,3,PASS
+Dark,Action/Hover,Surface/Selected,A2EAC5,18392B,9.109,3,PASS
+Dark,Action/Pressed,Surface/Selected,57C693,18392B,5.970,3,PASS
+Dark,Feedback/Success,Surface/Selected,79DCAA,18392B,7.614,4.5,PASS
+Dark,Feedback/Warning,Surface/Selected,FFD18A,18392B,8.885,4.5,PASS
+Dark,Feedback/Error,Surface/Selected,FFA6AD,18392B,6.817,4.5,PASS
+Dark,Feedback/Info,Surface/Selected,9DCAFF,18392B,7.430,4.5,PASS
+Dark,Text/Tertiary,Surface/Selected,A5B6AD,18392B,5.964,4.5,PASS
+Dark,Counter/Value,Surface/Selected,F4F7F5,18392B,11.736,4.5,PASS
+Dark,Action/On,Action/Default,121917,79DCAA,10.730,4.5,PASS
+Dark,Action/On,Action/Hover,121917,A2EAC5,12.838,4.5,PASS
+Dark,Action/On,Action/Pressed,121917,57C693,8.414,4.5,PASS
+Dark,Action/On disabled,Action/Disabled,BCCBC4,303D37,6.751,4.5,PASS
+Dark,Widget/Count,Widget/Surface,A2EAC5,1D2E28,10.254,4.5,PASS
+Dark,Widget/Label,Widget/Surface,DCE5E0,1D2E28,11.079,4.5,PASS
+Dark,Button/Label,Button/Fill,121917,79DCAA,10.730,4.5,PASS
+Dark,Field/Outline,Surface/Card,93A89D,212224,6.314,3,PASS
+Dark,Field/Focus,Surface/Canvas,A2EAC5,121917,12.838,3,PASS
+Dark,Text/Primary,Tracker/Selected,F4F7F5,18392B,11.736,4.5,PASS
+Dark,Counter/On widget,Widget/Surface,A2EAC5,1D2E28,10.254,4.5,PASS
+Light + contrast,Text/Primary,Surface/Canvas,000000,FFFFFF,21.000,7,PASS
+Light + contrast,Text/Secondary,Surface/Canvas,212224,FFFFFF,15.922,7,PASS
+Light + contrast,Text/Link,Surface/Canvas,14452F,FFFFFF,10.926,7,PASS
+Light + contrast,Border/Control,Surface/Canvas,51645A,FFFFFF,6.325,4.5,PASS
+Light + contrast,Border/Focus,Surface/Canvas,0F5132,FFFFFF,9.361,4.5,PASS
+Light + contrast,Action/Default,Surface/Canvas,0F5132,FFFFFF,9.361,4.5,PASS
+Light + contrast,Action/Hover,Surface/Canvas,14452F,FFFFFF,10.926,4.5,PASS
+Light + contrast,Action/Pressed,Surface/Canvas,18392B,FFFFFF,12.658,4.5,PASS
+Light + contrast,Feedback/Success,Surface/Canvas,0F5132,FFFFFF,9.361,7,PASS
+Light + contrast,Feedback/Warning,Surface/Canvas,673300,FFFFFF,10.243,7,PASS
+Light + contrast,Feedback/Error,Surface/Canvas,801529,FFFFFF,10.208,7,PASS
+Light + contrast,Feedback/Info,Surface/Canvas,124079,FFFFFF,10.319,7,PASS
+Light + contrast,Text/Tertiary,Surface/Canvas,35473D,FFFFFF,9.905,7,PASS
+Light + contrast,Counter/Value,Surface/Canvas,000000,FFFFFF,21.000,7,PASS
+Light + contrast,Text/Primary,Surface/Card,000000,F4F7F5,19.469,7,PASS
+Light + contrast,Text/Secondary,Surface/Card,212224,F4F7F5,14.761,7,PASS
+Light + contrast,Text/Link,Surface/Card,14452F,F4F7F5,10.130,7,PASS
+Light + contrast,Border/Control,Surface/Card,51645A,F4F7F5,5.864,4.5,PASS
+Light + contrast,Border/Focus,Surface/Card,0F5132,F4F7F5,8.679,4.5,PASS
+Light + contrast,Action/Default,Surface/Card,0F5132,F4F7F5,8.679,4.5,PASS
+Light + contrast,Action/Hover,Surface/Card,14452F,F4F7F5,10.130,4.5,PASS
+Light + contrast,Action/Pressed,Surface/Card,18392B,F4F7F5,11.736,4.5,PASS
+Light + contrast,Feedback/Success,Surface/Card,0F5132,F4F7F5,8.679,7,PASS
+Light + contrast,Feedback/Warning,Surface/Card,673300,F4F7F5,9.496,7,PASS
+Light + contrast,Feedback/Error,Surface/Card,801529,F4F7F5,9.464,7,PASS
+Light + contrast,Feedback/Info,Surface/Card,124079,F4F7F5,9.566,7,PASS
+Light + contrast,Text/Tertiary,Surface/Card,35473D,F4F7F5,9.183,7,PASS
+Light + contrast,Counter/Value,Surface/Card,000000,F4F7F5,19.469,7,PASS
+Light + contrast,Text/Primary,Surface/Raised,000000,EAF0EC,18.174,7,PASS
+Light + contrast,Text/Secondary,Surface/Raised,212224,EAF0EC,13.779,7,PASS
+Light + contrast,Text/Link,Surface/Raised,14452F,EAF0EC,9.455,7,PASS
+Light + contrast,Border/Control,Surface/Raised,51645A,EAF0EC,5.473,4.5,PASS
+Light + contrast,Border/Focus,Surface/Raised,0F5132,EAF0EC,8.101,4.5,PASS
+Light + contrast,Action/Default,Surface/Raised,0F5132,EAF0EC,8.101,4.5,PASS
+Light + contrast,Action/Hover,Surface/Raised,14452F,EAF0EC,9.455,4.5,PASS
+Light + contrast,Action/Pressed,Surface/Raised,18392B,EAF0EC,10.955,4.5,PASS
+Light + contrast,Feedback/Success,Surface/Raised,0F5132,EAF0EC,8.101,7,PASS
+Light + contrast,Feedback/Warning,Surface/Raised,673300,EAF0EC,8.864,7,PASS
+Light + contrast,Feedback/Error,Surface/Raised,801529,EAF0EC,8.835,7,PASS
+Light + contrast,Feedback/Info,Surface/Raised,124079,EAF0EC,8.930,7,PASS
+Light + contrast,Text/Tertiary,Surface/Raised,35473D,EAF0EC,8.572,7,PASS
+Light + contrast,Counter/Value,Surface/Raised,000000,EAF0EC,18.174,7,PASS
+Light + contrast,Text/Primary,Surface/Selected,000000,E1F5EA,18.451,7,PASS
+Light + contrast,Text/Secondary,Surface/Selected,212224,E1F5EA,13.989,7,PASS
+Light + contrast,Text/Link,Surface/Selected,14452F,E1F5EA,9.599,7,PASS
+Light + contrast,Border/Control,Surface/Selected,51645A,E1F5EA,5.557,4.5,PASS
+Light + contrast,Border/Focus,Surface/Selected,0F5132,E1F5EA,8.225,4.5,PASS
+Light + contrast,Action/Default,Surface/Selected,0F5132,E1F5EA,8.225,4.5,PASS
+Light + contrast,Action/Hover,Surface/Selected,14452F,E1F5EA,9.599,4.5,PASS
+Light + contrast,Action/Pressed,Surface/Selected,18392B,E1F5EA,11.122,4.5,PASS
+Light + contrast,Feedback/Success,Surface/Selected,0F5132,E1F5EA,8.225,7,PASS
+Light + contrast,Feedback/Warning,Surface/Selected,673300,E1F5EA,8.999,7,PASS
+Light + contrast,Feedback/Error,Surface/Selected,801529,E1F5EA,8.969,7,PASS
+Light + contrast,Feedback/Info,Surface/Selected,124079,E1F5EA,9.066,7,PASS
+Light + contrast,Text/Tertiary,Surface/Selected,35473D,E1F5EA,8.703,7,PASS
+Light + contrast,Counter/Value,Surface/Selected,000000,E1F5EA,18.451,7,PASS
+Light + contrast,Action/On,Action/Default,FFFFFF,0F5132,9.361,7,PASS
+Light + contrast,Action/On,Action/Hover,FFFFFF,14452F,10.926,7,PASS
+Light + contrast,Action/On,Action/Pressed,FFFFFF,18392B,12.658,7,PASS
+Light + contrast,Action/On disabled,Action/Disabled,35473D,EAF0EC,8.572,7,PASS
+Light + contrast,Widget/Count,Widget/Surface,FFFFFF,18392B,12.658,7,PASS
+Light + contrast,Widget/Label,Widget/Surface,F4F7F5,18392B,11.736,7,PASS
+Light + contrast,Button/Label,Button/Fill,FFFFFF,0F5132,9.361,7,PASS
+Light + contrast,Field/Outline,Surface/Card,51645A,F4F7F5,5.864,4.5,PASS
+Light + contrast,Field/Focus,Surface/Canvas,0F5132,FFFFFF,9.361,4.5,PASS
+Light + contrast,Text/Primary,Tracker/Selected,000000,E1F5EA,18.451,7,PASS
+Light + contrast,Counter/On widget,Widget/Surface,FFFFFF,18392B,12.658,7,PASS
+Dark + contrast,Text/Primary,Surface/Canvas,FFFFFF,000000,21.000,7,PASS
+Dark + contrast,Text/Secondary,Surface/Canvas,F4F7F5,000000,19.469,7,PASS
+Dark + contrast,Text/Link,Surface/Canvas,A2EAC5,000000,15.112,7,PASS
+Dark + contrast,Border/Control,Surface/Canvas,BCCBC4,000000,12.478,4.5,PASS
+Dark + contrast,Border/Focus,Surface/Canvas,C7F6DA,000000,17.623,4.5,PASS
+Dark + contrast,Action/Default,Surface/Canvas,A2EAC5,000000,15.112,4.5,PASS
+Dark + contrast,Action/Hover,Surface/Canvas,C7F6DA,000000,17.623,4.5,PASS
+Dark + contrast,Action/Pressed,Surface/Canvas,79DCAA,000000,12.631,4.5,PASS
+Dark + contrast,Feedback/Success,Surface/Canvas,A2EAC5,000000,15.112,7,PASS
+Dark + contrast,Feedback/Warning,Surface/Canvas,FFD18A,000000,14.739,7,PASS
+Dark + contrast,Feedback/Error,Surface/Canvas,FFA6AD,000000,11.310,7,PASS
+Dark + contrast,Feedback/Info,Surface/Canvas,9DCAFF,000000,12.326,7,PASS
+Dark + contrast,Text/Tertiary,Surface/Canvas,DCE5E0,000000,16.327,7,PASS
+Dark + contrast,Counter/Value,Surface/Canvas,FFFFFF,000000,21.000,7,PASS
+Dark + contrast,Text/Primary,Surface/Card,FFFFFF,121917,17.840,7,PASS
+Dark + contrast,Text/Secondary,Surface/Card,F4F7F5,121917,16.540,7,PASS
+Dark + contrast,Text/Link,Surface/Card,A2EAC5,121917,12.838,7,PASS
+Dark + contrast,Border/Control,Surface/Card,BCCBC4,121917,10.600,4.5,PASS
+Dark + contrast,Border/Focus,Surface/Card,C7F6DA,121917,14.971,4.5,PASS
+Dark + contrast,Action/Default,Surface/Card,A2EAC5,121917,12.838,4.5,PASS
+Dark + contrast,Action/Hover,Surface/Card,C7F6DA,121917,14.971,4.5,PASS
+Dark + contrast,Action/Pressed,Surface/Card,79DCAA,121917,10.730,4.5,PASS
+Dark + contrast,Feedback/Success,Surface/Card,A2EAC5,121917,12.838,7,PASS
+Dark + contrast,Feedback/Warning,Surface/Card,FFD18A,121917,12.521,7,PASS
+Dark + contrast,Feedback/Error,Surface/Card,FFA6AD,121917,9.608,7,PASS
+Dark + contrast,Feedback/Info,Surface/Card,9DCAFF,121917,10.471,7,PASS
+Dark + contrast,Text/Tertiary,Surface/Card,DCE5E0,121917,13.870,7,PASS
+Dark + contrast,Counter/Value,Surface/Card,FFFFFF,121917,17.840,7,PASS
+Dark + contrast,Text/Primary,Surface/Raised,FFFFFF,212224,15.922,7,PASS
+Dark + contrast,Text/Secondary,Surface/Raised,F4F7F5,212224,14.761,7,PASS
+Dark + contrast,Text/Link,Surface/Raised,A2EAC5,212224,11.457,7,PASS
+Dark + contrast,Border/Control,Surface/Raised,BCCBC4,212224,9.460,4.5,PASS
+Dark + contrast,Border/Focus,Surface/Raised,C7F6DA,212224,13.361,4.5,PASS
+Dark + contrast,Action/Default,Surface/Raised,A2EAC5,212224,11.457,4.5,PASS
+Dark + contrast,Action/Hover,Surface/Raised,C7F6DA,212224,13.361,4.5,PASS
+Dark + contrast,Action/Pressed,Surface/Raised,79DCAA,212224,9.576,4.5,PASS
+Dark + contrast,Feedback/Success,Surface/Raised,A2EAC5,212224,11.457,7,PASS
+Dark + contrast,Feedback/Warning,Surface/Raised,FFD18A,212224,11.175,7,PASS
+Dark + contrast,Feedback/Error,Surface/Raised,FFA6AD,212224,8.575,7,PASS
+Dark + contrast,Feedback/Info,Surface/Raised,9DCAFF,212224,9.345,7,PASS
+Dark + contrast,Text/Tertiary,Surface/Raised,DCE5E0,212224,12.379,7,PASS
+Dark + contrast,Counter/Value,Surface/Raised,FFFFFF,212224,15.922,7,PASS
+Dark + contrast,Text/Primary,Surface/Selected,FFFFFF,1D2E28,14.250,7,PASS
+Dark + contrast,Text/Secondary,Surface/Selected,F4F7F5,1D2E28,13.211,7,PASS
+Dark + contrast,Text/Link,Surface/Selected,A2EAC5,1D2E28,10.254,7,PASS
+Dark + contrast,Border/Control,Surface/Selected,BCCBC4,1D2E28,8.467,4.5,PASS
+Dark + contrast,Border/Focus,Surface/Selected,C7F6DA,1D2E28,11.959,4.5,PASS
+Dark + contrast,Action/Default,Surface/Selected,A2EAC5,1D2E28,10.254,4.5,PASS
+Dark + contrast,Action/Hover,Surface/Selected,C7F6DA,1D2E28,11.959,4.5,PASS
+Dark + contrast,Action/Pressed,Surface/Selected,79DCAA,1D2E28,8.571,4.5,PASS
+Dark + contrast,Feedback/Success,Surface/Selected,A2EAC5,1D2E28,10.254,7,PASS
+Dark + contrast,Feedback/Warning,Surface/Selected,FFD18A,1D2E28,10.002,7,PASS
+Dark + contrast,Feedback/Error,Surface/Selected,FFA6AD,1D2E28,7.675,7,PASS
+Dark + contrast,Feedback/Info,Surface/Selected,9DCAFF,1D2E28,8.364,7,PASS
+Dark + contrast,Text/Tertiary,Surface/Selected,DCE5E0,1D2E28,11.079,7,PASS
+Dark + contrast,Counter/Value,Surface/Selected,FFFFFF,1D2E28,14.250,7,PASS
+Dark + contrast,Action/On,Action/Default,000000,A2EAC5,15.112,7,PASS
+Dark + contrast,Action/On,Action/Hover,000000,C7F6DA,17.623,7,PASS
+Dark + contrast,Action/On,Action/Pressed,000000,79DCAA,12.631,7,PASS
+Dark + contrast,Action/On disabled,Action/Disabled,DCE5E0,212224,12.379,7,PASS
+Dark + contrast,Widget/Count,Widget/Surface,C7F6DA,121917,14.971,7,PASS
+Dark + contrast,Widget/Label,Widget/Surface,F4F7F5,121917,16.540,7,PASS
+Dark + contrast,Button/Label,Button/Fill,000000,A2EAC5,15.112,7,PASS
+Dark + contrast,Field/Outline,Surface/Card,BCCBC4,121917,10.600,4.5,PASS
+Dark + contrast,Field/Focus,Surface/Canvas,C7F6DA,000000,17.623,4.5,PASS
+Dark + contrast,Text/Primary,Tracker/Selected,FFFFFF,1D2E28,14.250,7,PASS
+Dark + contrast,Counter/On widget,Widget/Surface,C7F6DA,121917,14.971,7,PASS

@@ -1,30 +1,41 @@
 # Progress Log — Incrio
 
-**Current Phase:** Phase 2 Complete on Branch `phase-2` (All Automated Unit & Room Integration Tests Passed; R8 Release Verified)  
-**Next Gate:** Awaiting user approval to merge `phase-2` and begin **Phase 3: Widget Feature Complete**.
+- **Current State:** Minimalist UI Redesign, Fluid Motion System, Repository Cleanup & **Concept A (Increment Block)** Brand Identity Complete (`feature/ui-implementation`)  
+- **On Device (`10AG25395N001RN`):** Debug APK installed cleanly (`com.incrio.app`, zero `AndroidRuntime:E` errors; old `com.incrio.app.testapp` removed).
 
-## Summary of Phase 2 Verification
+## Latest Verification
 
-- **Unit Tests (`testDebugUnitTest`):** `18` passed, `0` failed, `0` skipped (`BaselineEnvironmentTest` 1, `Phase1MigrationParserTest` 1, `TrackerRulesTest` 6, `DotMatrixGlyphsTest` 4, `DoubleTapDetectorTest` 6).
-- **Room Integration Tests (`connectedDebugAndroidTest` on `10AG25395N001RN`):** `3` passed, `0` failed, `0` skipped (`IncrioRoomIntegrationTest`: `phase1Migration_transfersLegacyDataAndDeletesLegacyFile`, `atomicTransaction_rollsBackOnFailure`, `repositoryPersistenceAndWidgetIsolation_surviveDatabaseReopen`).
-- **Local Release Signing & R8 Verification:**
-  - Keystore generated outside repo (`%USERPROFILE%\.android\incrio-release-test.jks`), configured via gitignored `local.properties` (zero credentials committed).
-  - `assembleRelease` produced signed `app-release.apk` (`1,936,909` bytes, ~`1.85 MB`).
-  - R8 `mapping.txt` verified `IncrioApplication`, `MainActivity`, `IncrioDatabase`, `IncrioDatabase_Impl`, `IncrioPocWidgetReceiver`, and `PocIncrementAction` preserved intact.
-  - Side-by-side `releaseTest` (`com.incrio.app.reltest`) installed, cold-launched (`702 ms`), measured foreground/background PSS, and uninstalled cleanly with zero `AndroidRuntime:E` errors.
+- **Gradle:** `./gradlew.bat testDebugUnitTest assembleDebug lintDebug` — **BUILD SUCCESSFUL** (`50s`, `0` compiler errors/warnings, `0` lint errors).
+- **Unit Tests (`testDebugUnitTest`):** `40` passed, `0` failed, `0` skipped:
+  - `BaselineEnvironmentTest` (1), `Phase1MigrationParserTest` (1), `TrackerRulesTest` (6), `DotMatrixGlyphsTest` (4), `DoubleTapDetectorTest` (6), `WidgetLayoutPolicyTest` (6), `HomeLayoutPolicyTest` (4), `AppearancePolicyTest` (4), `IncrioMotionTest` (2), `IncrioThemeTokensTest` (6).
+- **Offline Invariant:** Zero `INTERNET` permission, zero added Gradle dependencies.
 
-## Final Measurements (`10AG25395N001RN`, Android 17)
+## What Changed
 
-| Metric | Debug Build (Phase 2) | Release Build (R8 + Locally Signed) |
-| :--- | :--- | :--- |
-| **APK Size** | `12,052,729` bytes (`11.49 MB`) | `1,936,909` bytes (`1.85 MB`) |
-| **Cold Launch (`MainActivity`)** | `531–559 ms` (warm OS cache) / `1067–1117 ms` | `702 ms` |
-| **Foreground PSS (`TOP`, Screen On)** | `146,132–153,391 KB` (`Java: 12.8–16.7 MB`, `Code: 22.9–31.6 MB`) | `120,699 KB` (`Java: 4.6 MB`, `Code: 7.3 MB`) |
-| **Cached Background PSS** | `82,720–86,888 KB` (1–15m idle, `curProcState=16`) | `52,688 KB` (10s after Home, `curProcState=15`) |
-| **Idle CPU (`top`)** | `0.0%` | `0.0%` |
-| **SQL Memory (`incrio.db` + `workdb`)** | `606–684 KB` | `499 KB` |
+### 1. Repository & Build Cleanup
+- Moved runtime font (`inter_variable.ttf`), 10 used icon drawables, and license files directly into `app/src/main/res/`.
+- Added `app/src/main/res/drawable/ic_chevron_right.xml`.
+- Removed the `foundationResources` Gradle sync hack from `app/build.gradle.kts`.
+- Removed unused/duplicate root clutter: `design/`, `Branding/`, `prompt-gpt.md`, `Structure.txt`, `Screenshot 2026-12-15 004911.png`, `project_plan.md`, `workflow.md`, `docs/PHASE-10.1.md`, and 4 unused icons (`ic_history`, `ic_visibility`, `ic_visibility_off`, `ic_widgets_selected`).
 
-## Limitations & Notes
+### 2. Minimalist Neutral Palette & Fluid Motion
+- Replaced the emerald-tinted `Tokens.kt` and redundant aliases with true neutral Light (`#F5F5F7` / `#FFFFFF`), OLED Dark (`#000000` / `#111113`), and WCAG AAA Increased Contrast palettes (green restrained to the Daily `Done` badge only).
+- Upgraded `IncrioMotion.kt` with emphasized deceleration curves, spring press scales (`0.97f` / `0.92f`), sliding segmented pill physics, and counter tick/pop animations — all collapsing to `0 ms` under reduced motion.
+- Updated `values/colors.xml`, `values-night/colors.xml`, and `IncrioPocWidget.kt` to match.
 
-- **UTP `connectedDebugAndroidTest` Teardown:** AGP's instrumentation test runner uninstalled `com.incrio.app` at teardown (resetting on-device `incrio.db` from earlier manual tests); `app-debug.apk` was reinstalled afterward (`TotalTime: 1117 ms`).
-- **Release Widget Tap Timing:** R8 preservation of `PocIncrementAction`, `IncrioPocWidgetReceiver`, and `IncrioDatabase_Impl` was verified in `mapping.txt` and `MainActivity` launch (`GlanceAppWidgetManager`), though live home-screen widget double-taps on the temporary `reltest` package and post-Room millisecond tap latency were not separately logged on the launcher.
+### 3. Screen & Component Refactor
+- Replaced duplicate/cluttered card controls with calm, tappable `TrackerSummaryCard` rows in `TrackersHomeScreen.kt` (removed `"450 ms window"` and `"Widget #id"` clutter).
+- Added **`TrackerDetailScreen.kt`** with hero dot-matrix counter, working **`+1`** (`TrackerRepository.incrementTracker`) & **`Undo`** capsules, sliding `Daily / Frequency` toggle, grouped navigation rows, edit dialog, reset confirmation, and live reverse-chronological Room `RECENT` history log.
+- Refactored `WidgetSettingsScreen.kt`, `AppearanceSettingsScreen.kt`, and `PinHelpScreen.kt` onto inset grouped cards and animated `IncrioSegmentedControl`.
+- Added smooth forward/back `AnimatedContent` slide + fade navigation in `MainActivity.kt` and updated `LocalLifecycleOwner` to `androidx.lifecycle.compose.LocalLifecycleOwner`.
+- Deduplicated `TrackerRepository.getOrInitWidget` onto `getOrInitWidgetInTx`.
+
+### 4. Brand Redesign — Concept A (Increment Block)
+- Replaced legacy ascending-bar logo with **Concept A — Increment Block** (`incrio_symbol.xml` + live `Inter Bold` **`Incrio.`** lockup).
+- Updated adaptive launcher icon (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) with matte obsidian beveled blocks and soft backlit ice-mint channel & dot glow.
+- Removed obsolete `incrio_lockup.xml` and `incrio_wordmark.xml`.
+- Re-verified: `.\gradlew.bat testDebugUnitTest assembleDebug lintDebug` — **BUILD SUCCESSFUL** (`1m 12s`, `0` errors/warnings, `40` unit tests passed).
+
+## Archived Phase 2 / 10.8 Baselines
+- Prior release APK (`app-release.apk`, R8 + v2 signed): `2,565,108` bytes (`~2.45 MB`), cold launch `474 ms`, foreground PSS `101,965 KB`, cached background PSS `55,850 KB`, idle CPU `0.0%`, `0` background jobs/alarms.
+- Re-measure R8 release APK & on-device behavior after this UI refactor when ready.

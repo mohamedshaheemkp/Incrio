@@ -1,85 +1,210 @@
 package com.incrio.app
 
+import android.app.PendingIntent
+import android.app.UiModeManager
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.graphics.Color as AndroidColor
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.core.content.ContextCompat
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.incrio.app.data.TrackerRepository
 import com.incrio.app.data.local.BoundWidgetRow
-import com.incrio.app.domain.CountingMode
-import com.incrio.app.poc.DotMatrixGlyphs
-import com.incrio.app.poc.DoubleTapDetector
+import com.incrio.app.data.prefs.AppPreferences
+import com.incrio.app.data.prefs.AppPreferencesStore
+import com.incrio.app.data.prefs.ContrastPreference
+import com.incrio.app.data.prefs.ThemePreference
+import com.incrio.app.domain.DailyModePolicy
 import com.incrio.app.poc.IncrioPocWidget
 import com.incrio.app.poc.IncrioPocWidgetReceiver
+import com.incrio.app.ui.components.IncrioSnackbarHost
+import com.incrio.app.ui.screens.AppearanceSettingsScreen
+import com.incrio.app.ui.screens.IncrioDestination
+import com.incrio.app.ui.screens.PinHelpScreen
+import com.incrio.app.ui.screens.TrackerDetailScreen
+import com.incrio.app.ui.screens.TrackersHomeScreen
+import com.incrio.app.ui.screens.WidgetSettingsScreen
+import com.incrio.app.ui.theme.AppearancePolicy
+import com.incrio.app.ui.theme.IncrioMotion
+import com.incrio.app.ui.theme.IncrioTheme
+import com.incrio.app.ui.theme.ResolvedAppearance
+import com.incrio.app.ui.theme.isSystemIncreasedContrast
+import com.incrio.app.ui.theme.palette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
-/**
- * Minimal Phase 2 harness verifying Room persistence, mode toggles, Undo, Reset,
- * and independent widget synchronization.
- */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         val repository = TrackerRepository.getInstance(applicationContext)
+        val prefsStore = AppPreferencesStore.getInstance(applicationContext)
+        val initialPrefs = runBlocking(Dispatchers.IO) { prefsStore.currentPreferences() }
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val systemContrast = if (Build.VERSION.SDK_INT >= 34) {
+            (getSystemService(UiModeManager::class.java)?.contrast ?: 0f) > 0f
+        } else {
+            false
+        }
+        val initialAppearance = AppearancePolicy.resolve(
+            themePreference = initialPrefs.themePreference,
+            contrastPreference = initialPrefs.contrastPreference,
+            systemDark = systemDark,
+            systemContrast = systemContrast
+        )
+        applySystemBars(initialAppearance)
+        window.setBackgroundDrawable(
+            ColorDrawable(palette(initialAppearance.dark, initialAppearance.contrast).surfaceCanvas.toArgb())
+        )
+
+        super.onCreate(savedInstanceState)
 
         setContent {
             val boundWidgets by repository.boundWidgets.collectAsState(initial = emptyList())
-            WidgetHarnessScreen(repository = repository, boundWidgets = boundWidgets)
+            val prefs by prefsStore.preferences.collectAsState(initial = initialPrefs)
+            val currentSystemDark = isSystemInDarkTheme()
+            val currentSystemContrast = isSystemIncreasedContrast()
+            val resolvedAppearance = AppearancePolicy.resolve(
+                themePreference = prefs.themePreference,
+                contrastPreference = prefs.contrastPreference,
+                systemDark = currentSystemDark,
+                systemContrast = currentSystemContrast
+            )
+
+            DisposableEffect(resolvedAppearance) {
+                applySystemBars(resolvedAppearance)
+                window.setBackgroundDrawable(
+                    ColorDrawable(
+                        palette(resolvedAppearance.dark, resolvedAppearance.contrast).surfaceCanvas.toArgb()
+                    )
+                )
+                onDispose {}
+            }
+
+            IncrioTheme(
+                themePreference = prefs.themePreference,
+                contrastPreference = prefs.contrastPreference,
+                systemDark = currentSystemDark,
+                systemContrast = currentSystemContrast
+            ) {
+                IncrioAppRoot(
+                    repository = repository,
+                    prefsStore = prefsStore,
+                    prefs = prefs,
+                    systemDark = currentSystemDark,
+                    systemContrast = currentSystemContrast,
+                    resolvedAppearance = resolvedAppearance,
+                    boundWidgets = boundWidgets
+                )
+            }
         }
+    }
+
+    private fun applySystemBars(appearance: ResolvedAppearance) {
+        val barStyle = if (appearance.dark) {
+            SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
     }
 }
 
 @Composable
-private fun WidgetHarnessScreen(
+private fun IncrioAppRoot(
     repository: TrackerRepository,
+    prefsStore: AppPreferencesStore,
+    prefs: AppPreferences,
+    systemDark: Boolean,
+    systemContrast: Boolean,
+    resolvedAppearance: ResolvedAppearance,
     boundWidgets: List<BoundWidgetRow>
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val prefsMutex = remember { Mutex() }
+    val reducedMotion = IncrioMotion.rememberReducedMotion()
 
     var glanceIdsByWidgetId by remember { mutableStateOf<Map<Int, GlanceId>>(emptyMap()) }
-    var statusMessage by remember { mutableStateOf("Tap Pin New Widget or manage placed widgets below.") }
+    var hasLoadedWidgets by remember { mutableStateOf(false) }
+    var todayLocalDate by remember { mutableStateOf(DailyModePolicy.localDateString(System.currentTimeMillis())) }
+    var lastWidgetAppearance by remember { mutableStateOf(resolvedAppearance) }
+    var widgetRefreshJob by remember { mutableStateOf<Job?>(null) }
+    val backStack = remember { mutableStateListOf<IncrioDestination>(IncrioDestination.Home) }
+    val currentDestination = backStack.lastOrNull() ?: IncrioDestination.Home
+
+    fun showFeedback(message: String) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message = message, duration = SnackbarDuration.Short)
+        }
+    }
+
+    fun pushDestination(destination: IncrioDestination) {
+        if (backStack.lastOrNull() != destination) {
+            backStack.add(destination)
+        }
+    }
+
+    fun popDestination() {
+        if (backStack.size > 1) {
+            backStack.removeAt(backStack.lastIndex)
+        }
+    }
+
+    BackHandler(enabled = backStack.size > 1) { popDestination() }
 
     suspend fun refreshPlacedWidgets() {
         val manager = GlanceAppWidgetManager(context)
@@ -87,12 +212,12 @@ private fun WidgetHarnessScreen(
         val mapped = LinkedHashMap<Int, GlanceId>(glanceIds.size)
         glanceIds.forEach { glanceId ->
             val appWidgetId = manager.getAppWidgetId(glanceId)
-            if (appWidgetId > 0) {
-                mapped[appWidgetId] = glanceId
-            }
+            if (appWidgetId > 0) mapped[appWidgetId] = glanceId
         }
         glanceIdsByWidgetId = mapped
         repository.syncPlacedWidgets(mapped.keys.toList())
+        todayLocalDate = DailyModePolicy.localDateString(System.currentTimeMillis())
+        hasLoadedWidgets = true
     }
 
     suspend fun updateAffectedWidgets(widgetIds: List<Int>) {
@@ -102,9 +227,81 @@ private fun WidgetHarnessScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        refreshPlacedWidgets()
+    fun updateAppearancePreferences(
+        nextTheme: ThemePreference = prefs.themePreference,
+        nextContrast: ContrastPreference = prefs.contrastPreference
+    ) {
+        if (nextTheme == prefs.themePreference && nextContrast == prefs.contrastPreference) return
+
+        val persistJob = scope.launch {
+            prefsMutex.withLock {
+                if (nextTheme != prefs.themePreference) prefsStore.setThemePreference(nextTheme)
+                if (nextContrast != prefs.contrastPreference) prefsStore.setContrastPreference(nextContrast)
+            }
+        }
+
+        widgetRefreshJob?.cancel()
+        widgetRefreshJob = scope.launch {
+            persistJob.join()
+            delay(120L)
+            val targetAppearance = AppearancePolicy.resolve(
+                themePreference = nextTheme,
+                contrastPreference = nextContrast,
+                systemDark = systemDark,
+                systemContrast = systemContrast
+            )
+            if (AppearancePolicy.shouldRefreshWidgets(lastWidgetAppearance, targetAppearance, glanceIdsByWidgetId.isNotEmpty())) {
+                updateAffectedWidgets(glanceIdsByWidgetId.keys.toList())
+            }
+            lastWidgetAppearance = targetAppearance
+        }
     }
+
+    val pinConfirmedAction = remember(context) { "${context.packageName}.ACTION_WIDGET_PINNED" }
+
+    DisposableEffect(context, pinConfirmedAction) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                scope.launch {
+                    refreshPlacedWidgets()
+                    showFeedback("Widget added.")
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(pinConfirmedAction),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+
+    fun requestPinWidget() {
+        scope.launch {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            if (!appWidgetManager.isRequestPinAppWidgetSupported) {
+                pushDestination(IncrioDestination.PinHelp(pinSupported = false))
+                return@launch
+            }
+            val callback = PendingIntent.getBroadcast(
+                context,
+                PIN_REQUEST_CODE,
+                Intent(pinConfirmedAction).setPackage(context.packageName),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val submitted = GlanceAppWidgetManager(context).requestPinGlanceAppWidget(
+                receiver = IncrioPocWidgetReceiver::class.java,
+                preview = IncrioPocWidget(),
+                successCallback = callback
+            )
+            if (!submitted) {
+                showFeedback("Add Incrio from your home screen Widgets picker.")
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { refreshPlacedWidgets() }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -121,294 +318,166 @@ private fun WidgetHarnessScreen(
         glanceIdsByWidgetId.keys.sorted().mapNotNull { byId[it] }
     }
 
-    Surface(
+    Scaffold(
         modifier = Modifier.fillMaxSize(),
-        color = Color(0xFF0A0A0B)
-    ) {
-        Column(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+            IncrioSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+            )
+        }
+    ) { innerPadding ->
+        AnimatedContent(
+            targetState = currentDestination,
+            transitionSpec = {
+                val forward = targetState.depth >= initialState.depth
+                val offsetSpec = IncrioMotion.navOffsetSpec(reducedMotion)
+                val fadeSpec = IncrioMotion.fadeSpec(reducedMotion)
+                val slideIn = slideInHorizontally(offsetSpec) { width ->
+                    if (forward) width / 5 else -width / 5
+                } + fadeIn(fadeSpec)
+                val slideOut = slideOutHorizontally(offsetSpec) { width ->
+                    if (forward) -width / 6 else width / 5
+                } + fadeOut(fadeSpec)
+                slideIn togetherWith slideOut
+            },
+            label = "navigation",
             modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp)
-        ) {
-            Text(
-                text = "INCRIO · PHASE 2 PERSISTENCE",
-                color = Color(0xFF8E8E93),
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "active=${activeWidgets.size} · window=${DoubleTapDetector.DEFAULT_WINDOW_MS}ms",
-                color = Color(0xFF8E8E93),
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            val appWidgetManager = AppWidgetManager.getInstance(context)
-                            if (!appWidgetManager.isRequestPinAppWidgetSupported) {
-                                statusMessage = "Launcher does not support in-app pinning; add via widget picker."
-                                return@launch
+                .padding(innerPadding)
+        ) { destination ->
+            when (destination) {
+                IncrioDestination.Home -> {
+                    TrackersHomeScreen(
+                        activeWidgets = activeWidgets,
+                        hasLoadedWidgets = hasLoadedWidgets,
+                        todayLocalDate = todayLocalDate,
+                        onOpenTracker = { appWidgetId ->
+                            pushDestination(IncrioDestination.TrackerDetail(appWidgetId))
+                        },
+                        onPinNewWidget = ::requestPinWidget,
+                        onSync = {
+                            scope.launch {
+                                refreshPlacedWidgets()
+                                showFeedback("Synced ${glanceIdsByWidgetId.size} widget(s).")
                             }
-                            val pinned = GlanceAppWidgetManager(context).requestPinGlanceAppWidget(
-                                receiver = IncrioPocWidgetReceiver::class.java,
-                                preview = IncrioPocWidget()
-                            )
-                            statusMessage = if (pinned) {
-                                "Pin request sent to launcher."
-                            } else {
-                                "Launcher rejected pin request; add via widget picker."
-                            }
+                        },
+                        onOpenPinHelp = {
+                            val pinSupported = AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
+                            pushDestination(IncrioDestination.PinHelp(pinSupported = pinSupported))
+                        },
+                        onOpenAppearanceSettings = {
+                            pushDestination(IncrioDestination.AppearanceSettings)
                         }
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFF5F5F7),
-                        contentColor = Color(0xFF0A0A0B)
-                    )
-                ) {
-                    Text("Pin New Widget")
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            refreshPlacedWidgets()
-                            statusMessage = "Synced ${glanceIdsByWidgetId.size} active widget(s)."
-                        }
-                    },
-                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
-                ) {
-                    Text("Sync", color = Color(0xFFF5F5F7))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = statusMessage,
-                color = Color(0xFF8E8E93),
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            if (activeWidgets.isEmpty()) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF141416),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
-                ) {
-                    Text(
-                        text = "No Incrio widgets placed yet. Tap Pin New Widget or add one from your home screen.",
-                        color = Color(0xFF8E8E93),
-                        fontSize = 13.sp,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.padding(16.dp)
                     )
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(activeWidgets, key = { it.appWidgetId }) { row ->
-                        WidgetManagementCard(
-                            row = row,
-                            onSaveLabel = { newLabel ->
+
+                is IncrioDestination.TrackerDetail -> {
+                    val targetRow = activeWidgets.firstOrNull { it.appWidgetId == destination.appWidgetId }
+                    if (targetRow == null) {
+                        LaunchedEffect(destination.appWidgetId) { popDestination() }
+                    } else {
+                        val events by remember(targetRow.trackerId) {
+                            repository.observeRecentEvents(targetRow.trackerId, limit = 15)
+                        }.collectAsState(initial = emptyList())
+
+                        TrackerDetailScreen(
+                            row = targetRow,
+                            recentEvents = events,
+                            todayLocalDate = todayLocalDate,
+                            onBack = ::popDestination,
+                            onIncrement = {
                                 scope.launch {
-                                    val result = repository.renameTracker(row.trackerId, newLabel)
-                                    updateAffectedWidgets(result.affectedWidgetIds)
-                                    statusMessage = "Widget #${row.appWidgetId} renamed."
-                                }
-                            },
-                            onToggleMode = {
-                                scope.launch {
-                                    val nextMode = if (row.mode == CountingMode.DAILY) {
-                                        CountingMode.FREQUENCY
-                                    } else {
-                                        CountingMode.DAILY
-                                    }
-                                    val result = repository.setMode(row.trackerId, nextMode)
-                                    updateAffectedWidgets(result.affectedWidgetIds)
-                                    statusMessage = "Widget #${row.appWidgetId} mode set to ${nextMode.name}."
-                                }
-                            },
-                            onToggleLabel = {
-                                scope.launch {
-                                    val updated = repository.toggleWidgetLabel(row.appWidgetId)
-                                    if (updated != null) {
-                                        updateAffectedWidgets(listOf(row.appWidgetId))
-                                        statusMessage = "Widget #${row.appWidgetId} label ${if (updated.showLabel) "shown" else "hidden"}."
-                                    }
+                                    val result = repository.incrementTracker(targetRow.trackerId)
+                                    if (result.applied) updateAffectedWidgets(result.affectedWidgetIds)
                                 }
                             },
                             onUndo = {
                                 scope.launch {
-                                    val result = repository.undo(row.trackerId)
-                                    updateAffectedWidgets(result.affectedWidgetIds)
-                                    statusMessage = if (result.applied) {
-                                        "Widget #${row.appWidgetId} undone."
-                                    } else {
-                                        "Widget #${row.appWidgetId} already at 000."
-                                    }
+                                    val result = repository.undo(targetRow.trackerId)
+                                    if (result.applied) updateAffectedWidgets(result.affectedWidgetIds)
                                 }
                             },
                             onReset = {
                                 scope.launch {
-                                    val result = repository.reset(row.trackerId)
-                                    updateAffectedWidgets(result.affectedWidgetIds)
-                                    statusMessage = "Widget #${row.appWidgetId} reset to 000."
+                                    val result = repository.reset(targetRow.trackerId)
+                                    if (result.applied) {
+                                        updateAffectedWidgets(result.affectedWidgetIds)
+                                        showFeedback("${targetRow.trackerName} reset.")
+                                    }
                                 }
+                            },
+                            onChangeMode = { mode ->
+                                scope.launch {
+                                    val result = repository.setMode(targetRow.trackerId, mode)
+                                    if (result.applied) updateAffectedWidgets(result.affectedWidgetIds)
+                                }
+                            },
+                            onSaveEdit = { newName, newMode ->
+                                try {
+                                    val renamed = repository.renameTracker(targetRow.trackerId, newName)
+                                    val modeChanged = repository.setMode(targetRow.trackerId, newMode)
+                                    updateAffectedWidgets((renamed.affectedWidgetIds + modeChanged.affectedWidgetIds).distinct())
+                                    showFeedback("Saved.")
+                                    null
+                                } catch (_: Exception) {
+                                    "Couldn’t save changes. Try again."
+                                }
+                            },
+                            onOpenWidgetSettings = {
+                                pushDestination(IncrioDestination.WidgetSettings(targetRow.appWidgetId))
                             }
                         )
                     }
                 }
+
+                is IncrioDestination.WidgetSettings -> {
+                    val targetRow = activeWidgets.firstOrNull { it.appWidgetId == destination.appWidgetId }
+                    if (targetRow == null) {
+                        LaunchedEffect(destination.appWidgetId) { popDestination() }
+                    } else {
+                        WidgetSettingsScreen(
+                            row = targetRow,
+                            todayLocalDate = todayLocalDate,
+                            onBack = ::popDestination,
+                            onToggleLabel = {
+                                scope.launch {
+                                    val updated = repository.toggleWidgetLabel(targetRow.appWidgetId)
+                                    if (updated != null) {
+                                        updateAffectedWidgets(listOf(targetRow.appWidgetId))
+                                    }
+                                }
+                            },
+                            onOpenPinHelp = {
+                                val pinSupported = AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
+                                pushDestination(IncrioDestination.PinHelp(pinSupported = pinSupported))
+                            }
+                        )
+                    }
+                }
+
+                is IncrioDestination.PinHelp -> {
+                    PinHelpScreen(
+                        pinSupported = destination.pinSupported,
+                        onBack = ::popDestination,
+                        onRequestPin = ::requestPinWidget
+                    )
+                }
+
+                IncrioDestination.AppearanceSettings -> {
+                    AppearanceSettingsScreen(
+                        themePreference = prefs.themePreference,
+                        contrastPreference = prefs.contrastPreference,
+                        onSelectTheme = { updateAppearancePreferences(nextTheme = it) },
+                        onSelectContrast = { updateAppearancePreferences(nextContrast = it) },
+                        onBack = ::popDestination
+                    )
+                }
             }
         }
     }
 }
 
-@Composable
-private fun WidgetManagementCard(
-    row: BoundWidgetRow,
-    onSaveLabel: (String) -> Unit,
-    onToggleMode: () -> Unit,
-    onToggleLabel: () -> Unit,
-    onUndo: () -> Unit,
-    onReset: () -> Unit
-) {
-    var draftLabel by remember(row.appWidgetId, row.trackerName) { mutableStateOf(row.trackerName) }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF141416),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color(0xFF2A2A2F))
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "WIDGET #${row.appWidgetId} · ${row.mode.name}",
-                        color = Color(0xFF8E8E93),
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Text(
-                        text = row.trackerName.uppercase(),
-                        color = Color(0xFFF5F5F7),
-                        fontSize = 15.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
-
-                Text(
-                    text = DotMatrixGlyphs.formatCounter(row.count),
-                    color = Color(0xFFF5F5F7),
-                    fontSize = 32.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = draftLabel,
-                    onValueChange = { draftLabel = it.take(16) },
-                    singleLine = true,
-                    label = { Text("Label") },
-                    modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color(0xFFF5F5F7),
-                        unfocusedTextColor = Color(0xFFF5F5F7),
-                        focusedBorderColor = Color(0xFFF5F5F7),
-                        unfocusedBorderColor = Color(0xFF2A2A2F),
-                        focusedLabelColor = Color(0xFF8E8E93),
-                        unfocusedLabelColor = Color(0xFF8E8E93)
-                    )
-                )
-
-                OutlinedButton(
-                    onClick = { onSaveLabel(draftLabel) },
-                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
-                ) {
-                    Text("Save", color = Color(0xFFF5F5F7))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onToggleMode,
-                    modifier = Modifier.weight(1f),
-                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
-                ) {
-                    Text(
-                        text = if (row.mode == CountingMode.DAILY) "Mode: Daily" else "Mode: Freq",
-                        color = Color(0xFFF5F5F7)
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = onToggleLabel,
-                    modifier = Modifier.weight(1f),
-                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
-                ) {
-                    Text(
-                        text = if (row.showLabel) "Hide Label" else "Show Label",
-                        color = Color(0xFFF5F5F7)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onUndo,
-                    modifier = Modifier.weight(1f),
-                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
-                ) {
-                    Text("Undo", color = Color(0xFFF5F5F7))
-                }
-
-                OutlinedButton(
-                    onClick = onReset,
-                    modifier = Modifier.weight(1f),
-                    border = BorderStroke(1.dp, Color(0xFF2A2A2F))
-                ) {
-                    Text("Reset", color = Color(0xFFFF453A))
-                }
-            }
-        }
-    }
-}
+private const val PIN_REQUEST_CODE = 1001

@@ -21,8 +21,9 @@ import com.incrio.app.domain.CountingMode
 import com.incrio.app.domain.EventType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -83,7 +84,7 @@ class IncrioRoomIntegrationTest {
                 prefs[intPreferencesKey("w_0_count")] = 99
             }
         } finally {
-            scope.cancel()
+            scope.coroutineContext[Job]?.cancelAndJoin()
         }
 
         assertTrue(legacyFile.exists())

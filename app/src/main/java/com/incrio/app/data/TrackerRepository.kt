@@ -88,40 +88,7 @@ class TrackerRepository internal constructor(
         }
 
         val created = database.withTransaction {
-            val rechecked = bindingDao.getBoundWidget(appWidgetId)
-            if (rechecked != null) return@withTransaction rechecked
-
-            val nowMs = System.currentTimeMillis()
-            val trackerId = trackerDao.insert(
-                TrackerEntity(
-                    name = TrackerRules.DEFAULT_TRACKER_NAME,
-                    mode = CountingMode.FREQUENCY,
-                    count = 0,
-                    lastIncrementLocalDate = null,
-                    createdAtEpochMs = nowMs,
-                    updatedAtEpochMs = nowMs,
-                    sortOrder = trackerDao.nextSortOrder()
-                )
-            )
-            bindingDao.upsert(
-                WidgetBindingEntity(
-                    appWidgetId = appWidgetId,
-                    trackerId = trackerId,
-                    themeId = TrackerRules.DEFAULT_THEME_ID,
-                    showLabel = true,
-                    createdAtEpochMs = nowMs
-                )
-            )
-            BoundWidgetRow(
-                appWidgetId = appWidgetId,
-                trackerId = trackerId,
-                trackerName = TrackerRules.DEFAULT_TRACKER_NAME,
-                mode = CountingMode.FREQUENCY,
-                count = 0,
-                lastIncrementLocalDate = null,
-                themeId = TrackerRules.DEFAULT_THEME_ID,
-                showLabel = true
-            )
+            bindingDao.getBoundWidget(appWidgetId) ?: getOrInitWidgetInTx(appWidgetId, System.currentTimeMillis())
         }
         publishWidget(created)
         return created
@@ -217,6 +184,51 @@ class TrackerRepository internal constructor(
         val (row, applied) = persisted
         publishTrackerRow(row)
         return TapActionResult(incremented = applied, widgetState = row)
+    }
+
+    suspend fun incrementTracker(
+        trackerId: Long,
+        nowEpochMs: Long = System.currentTimeMillis(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): TrackerMutationResult {
+        ensureReady()
+        val today = DailyModePolicy.localDateString(nowEpochMs, zoneId)
+        val result = database.withTransaction {
+            val tracker = trackerDao.getById(trackerId) ?: return@withTransaction null
+            val outcome = TrackerRules.applyIncrement(
+                currentCount = tracker.count,
+                mode = tracker.mode,
+                lastIncrementLocalDate = tracker.lastIncrementLocalDate,
+                todayLocalDate = today
+            )
+            if (!outcome.applied) {
+                return@withTransaction TrackerMutationResult(applied = false, affectedWidgetIds = emptyList())
+            }
+            trackerDao.update(
+                tracker.copy(
+                    count = outcome.newCount,
+                    lastIncrementLocalDate = outcome.newLastIncrementLocalDate,
+                    updatedAtEpochMs = nowEpochMs
+                )
+            )
+            eventDao.insert(
+                ActivityEventEntity(
+                    trackerId = trackerId,
+                    type = EventType.INCREMENT,
+                    delta = 1,
+                    valueAfter = outcome.newCount,
+                    localDate = today,
+                    zoneId = zoneId.id,
+                    occurredAtEpochMs = nowEpochMs
+                )
+            )
+            val widgetIds = bindingDao.getWidgetIdsForTracker(trackerId)
+            widgetIds.forEach { wid ->
+                bindingDao.getBoundWidget(wid)?.let { publishWidget(it) }
+            }
+            TrackerMutationResult(applied = true, affectedWidgetIds = widgetIds)
+        }
+        return result ?: TrackerMutationResult(applied = false, affectedWidgetIds = emptyList())
     }
 
     suspend fun undo(

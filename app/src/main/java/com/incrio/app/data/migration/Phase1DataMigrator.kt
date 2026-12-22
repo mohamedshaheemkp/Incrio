@@ -16,8 +16,9 @@ import com.incrio.app.domain.EventType
 import com.incrio.app.domain.TrackerRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import java.io.File
 import java.time.ZoneId
@@ -139,7 +140,7 @@ object Phase1DataMigrator {
         } catch (error: Exception) {
             Log.e(TAG, "Phase 1 to Room migration failed", error)
         } finally {
-            tempScope.cancel()
+            tempScope.coroutineContext[Job]?.cancelAndJoin()
         }
     }
 }

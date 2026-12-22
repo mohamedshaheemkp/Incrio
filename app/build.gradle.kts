@@ -24,9 +24,12 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0-phase2"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    testBuildType = "isolatedTest"
 
     signingConfigs {
         val storePath = localProps.getProperty("incrio.release.storeFile")
@@ -44,14 +47,30 @@ android {
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["appLabel"] = "@string/app_name"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             signingConfig = signingConfigs.findByName("release")
+            manifestPlaceholders["appLabel"] = "@string/app_name"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("isolatedTest") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".testapp"
+            matchingFallbacks += listOf("debug")
+            manifestPlaceholders["appLabel"] = "Incrio TestApp"
+        }
+        create("releaseTest") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".reltest"
+            matchingFallbacks += listOf("release")
+            manifestPlaceholders["appLabel"] = "Incrio RelTest"
         }
     }
 

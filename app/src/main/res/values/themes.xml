@@ -1,3 +1,5 @@
 <resources>
-    <style name="Theme.Incrio" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.Incrio" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/launch_canvas</item>
+    </style>
 </resources>

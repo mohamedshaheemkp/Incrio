@@ -1,35 +1,41 @@
 # Progress Log — Incrio
 
-**Current Phase:** Phase 1 Complete (13/14 Manual Checks Passed; Lifecycle & Persistence Hardened)  
-**Next Gate:** Awaiting user approval for **Phase 2: Persistence & Domain Core**.
+- **Current State:** Minimalist UI Redesign, Fluid Motion System, Repository Cleanup & **Concept A (Increment Block)** Brand Identity Complete (`feature/ui-implementation`)  
+- **On Device (`10AG25395N001RN`):** Debug APK installed cleanly (`com.incrio.app`, zero `AndroidRuntime:E` errors; old `com.incrio.app.testapp` removed).
 
-## Phase 1 Summary & Fixes
+## Latest Verification
 
-- **Multi-Widget PoC:** Implemented `WidgetStateRegistry`, per-`appWidgetId` DataStore persistence (`PocCounterStore`), bounded 8-entry `DotMatrixRenderer` bitmap cache, `IncrioPocWidget` (`SizeMode.Responsive`), `PocIncrementAction`, `IncrioPocWidgetReceiver`, and per-widget management in `MainActivity`.
-- **Lifecycle & Persistence Hardening (Post-Testing Audit):**
-  - Fixed `NullPointerException` in `IncrioPocWidgetReceiver.onDeleted` caused by calling `goAsync()` after `super.onDeleted()` (moved widget removal cleanup onto `IncrioApplication.applicationScope`).
-  - Guarded synthetic pin-preview `appWidgetId = 0` so `requestPinGlanceAppWidget` previews do not persist phantom `w_0_*` entries.
-  - Added `ReplaceFileCorruptionHandler` and `IOException` error handling around DataStore reads/writes.
-  - Removed verbose Phase 1 timing logs (`Log.i("IncrioPoc", ...)`).
+- **Gradle:** `./gradlew.bat testDebugUnitTest assembleDebug lintDebug` — **BUILD SUCCESSFUL** (`50s`, `0` compiler errors/warnings, `0` lint errors).
+- **Unit Tests (`testDebugUnitTest`):** `40` passed, `0` failed, `0` skipped:
+  - `BaselineEnvironmentTest` (1), `Phase1MigrationParserTest` (1), `TrackerRulesTest` (6), `DotMatrixGlyphsTest` (4), `DoubleTapDetectorTest` (6), `WidgetLayoutPolicyTest` (6), `HomeLayoutPolicyTest` (4), `AppearancePolicyTest` (4), `IncrioMotionTest` (2), `IncrioThemeTokensTest` (6).
+- **Offline Invariant:** Zero `INTERNET` permission, zero added Gradle dependencies.
 
-## Latency Comparison (`10AG25395N001RN`, Android 17)
+## What Changed
 
-| Metric | Before (Shared Store) | After (Per-Widget + In-Memory Emit) |
-| :--- | :--- | :--- |
-| **Tap 1 (`store.handleTap`)** | `24–65 ms` (`readMs=7–13`, `editMs=16–49`) | `1–8 ms` (`memMs=0–2`, `persistMs=0`) |
-| **Tap 2 (Warm `SessionWorker`)** | `27–86 ms`, recomposed **all** widgets (`6` buckets for 2 widgets) | `44–79 ms` (`memMs=0–4`, `renderMs=2–3`), recomposed **only** tapped widget (`3` buckets) |
-| **Tap 2 During Flash `fsync` Spike** | Blocked `compose` until `fsync` completed | `compose` ran immediately on `StateFlow` (`11:59:35.585`) while `persistMs=684 ms` finished asynchronously (`11:59:35.591`) |
-| **Cold `SessionWorker` / Process Init** | `585 ms` (`storeMs=19`, `provideGlance+compose=496 ms`) | `store.hydrate=10–391 ms`, cold `DotMatrixRenderer` classload `943 ms` once (`0–4 ms` warm), `WorkManager` wakeup remains ~`250–300+ ms` |
+### 1. Repository & Build Cleanup
+- Moved runtime font (`inter_variable.ttf`), 10 used icon drawables, and license files directly into `app/src/main/res/`.
+- Added `app/src/main/res/drawable/ic_chevron_right.xml`.
+- Removed the `foundationResources` Gradle sync hack from `app/build.gradle.kts`.
+- Removed unused/duplicate root clutter: `design/`, `Branding/`, `prompt-gpt.md`, `Structure.txt`, `Screenshot 2026-12-15 004911.png`, `project_plan.md`, `workflow.md`, `docs/PHASE-10.1.md`, and 4 unused icons (`ic_history`, `ic_visibility`, `ic_visibility_off`, `ic_widgets_selected`).
 
-## Verification Results
+### 2. Minimalist Neutral Palette & Fluid Motion
+- Replaced the emerald-tinted `Tokens.kt` and redundant aliases with true neutral Light (`#F5F5F7` / `#FFFFFF`), OLED Dark (`#000000` / `#111113`), and WCAG AAA Increased Contrast palettes (green restrained to the Daily `Done` badge only).
+- Upgraded `IncrioMotion.kt` with emphasized deceleration curves, spring press scales (`0.97f` / `0.92f`), sliding segmented pill physics, and counter tick/pop animations — all collapsing to `0 ms` under reduced motion.
+- Updated `values/colors.xml`, `values-night/colors.xml`, and `IncrioPocWidget.kt` to match.
 
-- **Manual Testing:** `13/14` functional checks passed with zero confirmed failures (only comparative refresh performance remained unverified during manual testing, now quantified via device logs above).
-- **Unit Tests & Build (`./gradlew.bat testDebugUnitTest assembleDebug --no-daemon`):** Verified after final cleanup edits (`18/18` unit tests passed across `BaselineEnvironmentTest`, `DoubleTapDetectorTest`, `DotMatrixGlyphsTest`, `WidgetStateRegistryTest`).
-- **Device Launch (`10AG25395N001RN`):** Updated APK installed and launched cleanly with zero `AndroidRuntime:E` errors.
+### 3. Screen & Component Refactor
+- Replaced duplicate/cluttered card controls with calm, tappable `TrackerSummaryCard` rows in `TrackersHomeScreen.kt` (removed `"450 ms window"` and `"Widget #id"` clutter).
+- Added **`TrackerDetailScreen.kt`** with hero dot-matrix counter, working **`+1`** (`TrackerRepository.incrementTracker`) & **`Undo`** capsules, sliding `Daily / Frequency` toggle, grouped navigation rows, edit dialog, reset confirmation, and live reverse-chronological Room `RECENT` history log.
+- Refactored `WidgetSettingsScreen.kt`, `AppearanceSettingsScreen.kt`, and `PinHelpScreen.kt` onto inset grouped cards and animated `IncrioSegmentedControl`.
+- Added smooth forward/back `AnimatedContent` slide + fade navigation in `MainActivity.kt` and updated `LocalLifecycleOwner` to `androidx.lifecycle.compose.LocalLifecycleOwner`.
+- Deduplicated `TrackerRepository.getOrInitWidget` onto `getOrInitWidgetInTx`.
 
-## Outstanding Limitations
+### 4. Brand Redesign — Concept A (Increment Block)
+- Replaced legacy ascending-bar logo with **Concept A — Increment Block** (`incrio_symbol.xml` + live `Inter Bold` **`Incrio.`** lockup).
+- Updated adaptive launcher icon (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) with matte obsidian beveled blocks and soft backlit ice-mint channel & dot glow.
+- Removed obsolete `incrio_lockup.xml` and `incrio_wordmark.xml`.
+- Re-verified: `.\gradlew.bat testDebugUnitTest assembleDebug lintDebug` — **BUILD SUCCESSFUL** (`1m 12s`, `0` errors/warnings, `40` unit tests passed).
 
-1. **Glance `SessionWorker` Cold Wakeup:** After ~45 s idle timeout, `WorkManager` / `JobScheduler` adds ~`250–300+ ms` before `provideGlance` starts; warm active sessions refresh in ~`44–79 ms`.
-2. **Flash `fsync` Variance:** `DataStore.edit` persistence spikes up to `220–684 ms` under system I/O contention (decoupled from visual refresh via `StateFlow`).
-3. **One-Time Cold Init:** First `DotMatrixRenderer` Paint/Canvas draw after cold process start observed up to `943 ms` once per process (`0–4 ms` thereafter).
-4. **In-App Pinning:** Some OEM launchers ignore or suppress `requestPinGlanceAppWidget`; standard launcher widget picker remains the fallback.
+## Archived Phase 2 / 10.8 Baselines
+- Prior release APK (`app-release.apk`, R8 + v2 signed): `2,565,108` bytes (`~2.45 MB`), cold launch `474 ms`, foreground PSS `101,965 KB`, cached background PSS `55,850 KB`, idle CPU `0.0%`, `0` background jobs/alarms.
+- Re-measure R8 release APK & on-device behavior after this UI refactor when ready.

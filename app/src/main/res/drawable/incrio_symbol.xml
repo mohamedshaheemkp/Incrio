@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <!-- Top-left dot (lowercase 'i' + dot-matrix signature) -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M24,10 A12,12 0 1,0 24,34 A12,12 0 1,0 24,10 Z" />
+    <!-- Left 'i' stem block -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M15,42 L33,42 Q37,42 37,46 L37,86 Q37,90 33,90 L15,90 Q11,90 11,86 L11,46 Q11,42 15,42 Z" />
+    <!-- Right ascending swept increment block -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M68,10 L85,10 Q89,10 89,14 L89,86 Q89,90 85,90 L52,90 Q48,90 48,86 L48,74 C48,54 64,44 64,22 L64,14 Q64,10 68,10 Z" />
+</vector>

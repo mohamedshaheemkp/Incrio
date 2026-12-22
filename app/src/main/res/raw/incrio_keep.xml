@@ -1,0 +1,2 @@
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/inter_ofl,@raw/symbols_license,@drawable/incrio_symbol" />

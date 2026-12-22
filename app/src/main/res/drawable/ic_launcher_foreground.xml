@@ -1,0 +1,73 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Scaled cleanly to fill Android's 66x66 dp safe zone with crisp visual presence -->
+    <group
+        android:pivotX="50"
+        android:pivotY="50"
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="4"
+        android:translateY="4">
+        <!-- Soft luminous backlit channel glow (Concept A signature) -->
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M42.5,89 L42.5,67 C42.5,48 59.5,40 59.5,20 L59.5,11"
+            android:strokeWidth="13"
+            android:strokeColor="#559AEBC5"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M42.5,89 L42.5,67 C42.5,48 59.5,40 59.5,20 L59.5,11"
+            android:strokeWidth="6.2"
+            android:strokeColor="#FFF2FFF8"
+            android:strokeLineCap="round" />
+
+        <!-- Soft glow halo + bright luminous top-left dot -->
+        <path
+            android:fillColor="#559AEBC5"
+            android:pathData="M24,4 A18,18 0 1,0 24,40 A18,18 0 1,0 24,4 Z" />
+        <path
+            android:fillColor="#FFF5FFF9"
+            android:pathData="M24,10 A12,12 0 1,0 24,34 A12,12 0 1,0 24,10 Z" />
+
+        <!-- Left beveled matte graphite 'i' stem block -->
+        <path
+            android:pathData="M15,42 L33,42 Q37,42 37,46 L37,86 Q37,90 33,90 L15,90 Q11,90 11,86 L11,46 Q11,42 15,42 Z"
+            android:strokeWidth="1.5"
+            android:strokeColor="#807A8C84">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="11"
+                    android:startY="42"
+                    android:endX="37"
+                    android:endY="90"
+                    android:type="linear">
+                    <item android:color="#FF3A3F45" android:offset="0" />
+                    <item android:color="#FF1E2024" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Right beveled matte graphite ascending swept increment block -->
+        <path
+            android:pathData="M68,10 L85,10 Q89,10 89,14 L89,86 Q89,90 85,90 L52,90 Q48,90 48,86 L48,74 C48,54 64,44 64,22 L64,14 Q64,10 68,10 Z"
+            android:strokeWidth="1.5"
+            android:strokeColor="#807A8C84">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="89"
+                    android:startY="10"
+                    android:endX="48"
+                    android:endY="90"
+                    android:type="linear">
+                    <item android:color="#FF3E444B" android:offset="0" />
+                    <item android:color="#FF1D1F23" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

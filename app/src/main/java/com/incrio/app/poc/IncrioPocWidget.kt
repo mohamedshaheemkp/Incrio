@@ -1,48 +1,67 @@
 package com.incrio.app.poc
 
+import android.app.UiModeManager
 import android.content.Context
 import android.graphics.Color as AndroidColor
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
+import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
-import androidx.glance.text.FontFamily
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
+import androidx.glance.unit.ColorProvider as GlanceColorProvider
+import com.incrio.app.R
+import com.incrio.app.data.TrackerRepository
+import com.incrio.app.data.local.BoundWidgetRow
+import com.incrio.app.data.prefs.AppPreferences
+import com.incrio.app.data.prefs.AppPreferencesStore
+import com.incrio.app.domain.CountingMode
+import com.incrio.app.domain.DailyModePolicy
+import com.incrio.app.domain.TrackerRules
+import com.incrio.app.ui.theme.AppearancePolicy
+import com.incrio.app.ui.theme.Layout
+import com.incrio.app.ui.theme.palette
 
 /**
- * Multi-instance Phase 1 PoC widget.
- * Observes state scoped strictly to its own appWidgetId so updates on one widget
- * never recompose unrelated widget instances.
+ * Home-screen Glance widget backed by Room via TrackerRepository.
+ * Collects state scoped strictly to its own appWidgetId and resolves
+ * appearance from persisted DataStore preferences + system day/night & contrast.
  */
 class IncrioPocWidget : GlanceAppWidget() {
 
@@ -55,64 +74,143 @@ class IncrioPocWidget : GlanceAppWidget() {
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val prefsStore = AppPreferencesStore.getInstance(context)
+        val initialPrefs = prefsStore.currentPreferences()
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+
         if (appWidgetId <= 0) {
-            // Pin preview uses a non-persisted ID (0); render default state without storing it.
-            val previewState = WidgetInstanceState(appWidgetId = 0)
+            val previewRow = BoundWidgetRow(
+                appWidgetId = 0,
+                trackerId = 0L,
+                trackerName = TrackerRules.DEFAULT_TRACKER_NAME,
+                mode = CountingMode.FREQUENCY,
+                count = 0,
+                lastIncrementLocalDate = null,
+                themeId = TrackerRules.DEFAULT_THEME_ID,
+                showLabel = true
+            )
             provideContent {
-                RenderWidget(state = previewState)
+                val prefs by prefsStore.preferences.collectAsState(initial = initialPrefs)
+                RenderWidget(row = previewRow, prefs = prefs)
             }
             return
         }
 
-        val store = PocCounterStore.getInstance(context)
-        val initialState = store.getOrInitWidget(appWidgetId)
+        val repository = TrackerRepository.getInstance(context)
+        val initialRow = repository.getOrInitWidget(appWidgetId)
 
         provideContent {
-            val widgetState by store.flowForWidget(appWidgetId).collectAsState(initial = initialState)
-            RenderWidget(state = widgetState)
+            val widgetRow by repository.flowForWidget(appWidgetId).collectAsState(initial = initialRow)
+            val prefs by prefsStore.preferences.collectAsState(initial = initialPrefs)
+            RenderWidget(row = widgetRow, prefs = prefs)
         }
     }
 
     @Composable
-    private fun RenderWidget(state: WidgetInstanceState) {
+    private fun RenderWidget(
+        row: BoundWidgetRow,
+        prefs: AppPreferences
+    ) {
+        val context = LocalContext.current
         val size = LocalSize.current
-        val isCompact = size.width < 130.dp && size.height < 130.dp
-        val isSquareLarge = size.height >= 130.dp
-        val digitBitmap = DotMatrixRenderer.renderCounter(
-            value = state.count,
-            dotColor = DOT_COLOR_INT
+        val config = context.resources.configuration
+        val systemContrast = if (Build.VERSION.SDK_INT >= 34) {
+            (context.getSystemService(UiModeManager::class.java)?.contrast ?: 0f) > 0f
+        } else {
+            false
+        }
+        val dayResolved = AppearancePolicy.resolve(
+            themePreference = prefs.themePreference,
+            contrastPreference = prefs.contrastPreference,
+            systemDark = false,
+            systemContrast = systemContrast
+        )
+        val nightResolved = AppearancePolicy.resolve(
+            themePreference = prefs.themePreference,
+            contrastPreference = prefs.contrastPreference,
+            systemDark = true,
+            systemContrast = systemContrast
+        )
+        val dayPalette = palette(dark = dayResolved.dark, contrast = dayResolved.contrast)
+        val nightPalette = palette(dark = nightResolved.dark, contrast = nightResolved.contrast)
+
+        val todayLocalDate = DailyModePolicy.localDateString(System.currentTimeMillis())
+        val isDoneToday = row.mode == CountingMode.DAILY &&
+            !DailyModePolicy.canIncrement(row.mode, row.lastIncrementLocalDate, todayLocalDate)
+
+        val spec = WidgetLayoutPolicy.compute(
+            size = size,
+            count = row.count,
+            showLabel = row.showLabel,
+            isDoneToday = isDoneToday,
+            fontScale = config.fontScale
         )
 
-        PocWidgetContent(
-            state = state,
-            showLabel = state.showLabel && !isCompact,
-            showSubtitle = state.showLabel && isSquareLarge,
-            bitmapProvider = ImageProvider(digitBitmap),
-            isCompact = isCompact
+        val bitmapProvider = if (spec.useTextFallback) {
+            null
+        } else {
+            val digitMaskBitmap = DotMatrixRenderer.renderCounter(
+                value = row.count,
+                dotColor = AndroidColor.WHITE
+            )
+            ImageProvider(digitMaskBitmap)
+        }
+
+        WidgetContent(
+            row = row,
+            spec = spec,
+            isDoneToday = isDoneToday,
+            bitmapProvider = bitmapProvider,
+            surfaceColor = ColorProvider(day = dayPalette.widgetSurface, night = nightPalette.widgetSurface),
+            labelColor = ColorProvider(day = dayPalette.widgetLabel, night = nightPalette.widgetLabel),
+            counterColor = ColorProvider(day = dayPalette.widgetCount, night = nightPalette.widgetCount)
         )
     }
 
     @Composable
-    private fun PocWidgetContent(
-        state: WidgetInstanceState,
-        showLabel: Boolean,
-        showSubtitle: Boolean,
-        bitmapProvider: ImageProvider,
-        isCompact: Boolean
+    private fun WidgetContent(
+        row: BoundWidgetRow,
+        spec: WidgetLayoutSpec,
+        isDoneToday: Boolean,
+        bitmapProvider: ImageProvider?,
+        surfaceColor: GlanceColorProvider,
+        labelColor: GlanceColorProvider,
+        counterColor: GlanceColorProvider
     ) {
-        val displayLabel = state.label.uppercase()
-        val description = "$displayLabel, count ${state.count}. Double tap to increment."
-        val paddingDp = if (isCompact) 10.dp else 14.dp
+        val displayLabel = row.trackerName.uppercase()
+        val modeText = when {
+            isDoneToday -> "DONE TODAY"
+            row.mode == CountingMode.DAILY -> "DAILY"
+            else -> "FREQUENCY"
+        }
+        val description = buildString {
+            append(displayLabel)
+            append(", ")
+            append(if (row.mode == CountingMode.DAILY) "Daily" else "Frequency")
+            append(", count ")
+            append(row.count)
+            if (isDoneToday) {
+                append(", done today.")
+            } else {
+                append(". Double tap to increment.")
+            }
+        }
+
+        val cornerModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            GlanceModifier.cornerRadius(android.R.dimen.system_app_widget_background_radius)
+        } else {
+            GlanceModifier.cornerRadius(Layout.Widget.fallbackRadius)
+        }
 
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(ColorProvider(BACKGROUND_COLOR))
-                .cornerRadius(24.dp)
+                .appWidgetBackground()
+                .background(surfaceColor)
+                .then(cornerModifier)
                 .semantics { contentDescription = description }
                 .clickable(actionRunCallback<PocIncrementAction>())
-                .padding(paddingDp),
+                .padding(spec.paddingDp),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -120,53 +218,93 @@ class IncrioPocWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (showLabel) {
-                    Text(
+                if (spec.showActivityLabel) {
+                    CaptionRow(
                         text = displayLabel,
+                        withCheck = spec.checkPlacement == CheckPlacement.LabelRow,
+                        labelColor = labelColor
+                    )
+                    Spacer(modifier = GlanceModifier.height(spec.gapDp))
+                }
+
+                if (spec.useTextFallback || bitmapProvider == null) {
+                    Text(
+                        text = spec.fallbackText,
                         style = TextStyle(
-                            color = ColorProvider(LABEL_COLOR),
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
+                            color = counterColor,
+                            fontSize = spec.fallbackFontSp.sp,
+                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         ),
                         maxLines = 1
                     )
-                    Spacer(modifier = GlanceModifier.height(6.dp))
+                } else {
+                    Image(
+                        provider = bitmapProvider,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = ColorFilter.tint(counterColor),
+                        modifier = GlanceModifier
+                            .fillMaxWidth()
+                            .height(spec.counterHeightDp)
+                    )
                 }
 
-                Image(
-                    provider = bitmapProvider,
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .height(if (isCompact) 42.dp else 64.dp)
-                )
-
-                if (showSubtitle) {
-                    Spacer(modifier = GlanceModifier.height(6.dp))
-                    Text(
-                        text = "TIMES DONE",
-                        style = TextStyle(
-                            color = ColorProvider(LABEL_COLOR),
-                            fontSize = 10.sp,
-                            fontFamily = FontFamily.Monospace,
-                            textAlign = TextAlign.Center
-                        ),
-                        maxLines = 1
+                if (spec.showModeRow) {
+                    Spacer(modifier = GlanceModifier.height(spec.gapDp))
+                    CaptionRow(
+                        text = modeText,
+                        withCheck = spec.checkPlacement == CheckPlacement.ModeRow,
+                        labelColor = labelColor
+                    )
+                } else if (spec.checkPlacement == CheckPlacement.Standalone) {
+                    Spacer(modifier = GlanceModifier.height(spec.gapDp))
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_check),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(labelColor),
+                        modifier = GlanceModifier.size(Layout.Icon.inline)
                     )
                 }
             }
         }
     }
 
-    private companion object {
-        val COMPACT_SIZE = DpSize(96.dp, 96.dp)
-        val WIDE_SIZE = DpSize(190.dp, 96.dp)
-        val SQUARE_SIZE = DpSize(190.dp, 190.dp)
+    @Composable
+    private fun CaptionRow(
+        text: String,
+        withCheck: Boolean,
+        labelColor: GlanceColorProvider
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (withCheck) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_check),
+                    contentDescription = null,
+                    colorFilter = ColorFilter.tint(labelColor),
+                    modifier = GlanceModifier.size(Layout.Icon.inline)
+                )
+                Spacer(modifier = GlanceModifier.width(Layout.Space.xxs))
+            }
+            Text(
+                text = text,
+                style = TextStyle(
+                    color = labelColor,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center
+                ),
+                maxLines = 1
+            )
+        }
+    }
 
-        val BACKGROUND_COLOR = Color(0xFF111113)
-        val LABEL_COLOR = Color(0xFF9A9AA0)
-        const val DOT_COLOR_INT: Int = AndroidColor.WHITE
+    private companion object {
+        val COMPACT_SIZE = DpSize(Layout.Widget.short, Layout.Widget.short)
+        val WIDE_SIZE = DpSize(Layout.Widget.long, Layout.Widget.short)
+        val SQUARE_SIZE = DpSize(Layout.Widget.long, Layout.Widget.long)
     }
 }

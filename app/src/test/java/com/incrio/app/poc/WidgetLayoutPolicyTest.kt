@@ -2,6 +2,7 @@ package com.incrio.app.poc
 
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.incrio.app.widget.WidgetPulseState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -104,6 +105,22 @@ class WidgetLayoutPolicyTest {
 
         assertFalse(spec.showActivityLabel)
         assertTrue(spec.counterHeightDp >= 21.dp)
+    }
+
+    @Test
+    fun banner4x2Bucket_allowsLabelUsesDotMatrixAndPlacesCheckOnLabelRow() {
+        val spec = WidgetLayoutPolicy.compute(
+            size = DpSize(310.dp, 110.dp),
+            count = 42,
+            showLabel = true,
+            isDoneToday = true
+        )
+
+        assertEquals(WidgetBucket.Medium, spec.bucket)
+        assertTrue(spec.showActivityLabel)
+        assertFalse(spec.showModeRow)
+        assertEquals(CheckPlacement.LabelRow, spec.checkPlacement)
+        assertFalse(spec.useTextFallback)
     }
 
     @Test

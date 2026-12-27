@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Incrio — Logo Redesign Studio (Bridge V2)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 52px 56px;
+    background: #0A0A0C; color: #F5F5F7;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .eyebrow { color: #9AF0CB; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; }
+  h1 { margin: 8px 0 8px; font-size: 40px; font-weight: 600; letter-spacing: -0.03em; }
+  .lead { margin: 0 0 36px; color: #B8B8C0; max-width: 900px; font-size: 14px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 468px)); gap: 28px; }
+  .card {
+    background: #111113; border: 1px solid #2A2A30; border-radius: 24px;
+    padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .meta-row { display: flex; align-items: center; justify-content: space-between; }
+  .meta { color: #9AF0CB; font-size: 10px; font-weight: 600; letter-spacing: 0.12em; }
+  .card.baseline .meta { color: #8E8E96; }
+  .meta span { color: #8E8E96; font-weight: 400; letter-spacing: 0; }
+  .pill {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.08em;
+    padding: 3px 8px; border-radius: 999px;
+    background: rgba(154,240,203,0.14); color: #9AF0CB;
+  }
+  .card.baseline .pill { background: #18181B; color: #8E8E96; }
+  h2 { margin: -10px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+  .tag { margin: -10px 0 0; color: #B8B8C0; font-size: 12.5px; line-height: 1.45; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .tile {
+    height: 132px; border-radius: 20px; border: 1px solid #2A2A30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  }
+  .tile.oled { background: #000000; }
+  .tile.light { background: #F5F5F7; border-color: #DADADF; }
+  .tile.mono { background: #FFFFFF; border-color: #DADADF; }
+  .tile span { font-size: 10px; font-weight: 500; color: #8E8E96; }
+  .mark svg { width: 100%; height: 100%; display: block; }
+  .mark.lg { width: 72px; height: 72px; }
+  .mark.sm { width: 24px; height: 24px; }
+  .lockups { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lock {
+    height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    border-radius: 14px; border: 1px solid #2A2A30;
+  }
+  .lock strong { font-size: 21px; font-weight: 500; letter-spacing: -0.03em; }
+  .lock.dark { background: #000000; color: #F5F5F7; }
+  .lock.light { background: #F5F5F7; color: #0B0B0D; border-color: #DADADF; }
+  .divider { height: 1px; background: #202024; }
+  .subhead { font-size: 9.5px; font-weight: 600; letter-spacing: 0.09em; color: #8E8E96; margin-bottom: -6px; }
+  .masks { display: flex; justify-content: space-between; }
+  .mask-item { display: flex; flex-direction: column; align-items: center; gap: 6px; color: #8E8E96; font-size: 10px; font-weight: 500; }
+  .mask-tile {
+    position: relative; width: 82px; height: 82px; overflow: hidden;
+    background: linear-gradient(135deg, #25282C 0%, #181A1D 55%, #0E0F11 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mask-tile.themed { background: #E5F2EA; }
+  .mask-tile.flat { background: #0E0E10; }
+  .mask-tile.mint .fg svg { filter: drop-shadow(2px 2px 5px rgba(154,240,203,0.6)); }
+  .mask-tile.subtle-rim .fg svg { filter: drop-shadow(1.5px 1.5px 3px rgba(233,255,244,0.35)); }
+  .mask-tile.liquid-glass {
+    background: radial-gradient(circle at 63% 59%, rgba(134,184,168,0.18) 0%, rgba(80,106,99,0.07) 45%, rgba(9,10,12,0) 70%),
+                linear-gradient(135deg, #1E2126 0%, #111316 52%, #090A0C 100%);
+  }
+  .mask-tile.liquid-glass .lg-outer {
+    position: absolute; width: 44px; height: 44px; border-radius: 13px;
+    border: 1px solid rgba(255,255,255,0.45); pointer-events: none;
+  }
+  .mask-tile.liquid-glass .lg-inner {
+    position: absolute; width: 41px; height: 41px; border-radius: 11px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.01) 50%, rgba(154,240,203,0.06));
+    border: 0.7px solid rgba(255,255,255,0.22); pointer-events: none;
+  }
+  .mask-tile.liquid-glass .fg svg {
+    position: relative; z-index: 1;
+    filter: drop-shadow(0 0 3px rgba(154,240,203,0.32));
+  }
+  .mask-tile .fg svg { width: 100%; height: 100%; display: block; }
+  .safe {
+    position: absolute; width: 50px; height: 50px; border-radius: 50%;
+    border: 1px dashed rgba(52,199,89,0.55); pointer-events: none;
+  }
+  .sizes { display: flex; align-items: flex-end; gap: 14px; }
+  .sz { display: flex; flex-direction: column; align-items: center; gap: 5px; color: #8E8E96; font-size: 10px; }
+  .sz-box {
+    background: #18181B; border: 1px solid #202024; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .notes { margin: 0; color: #9898A0; font-size: 11px; line-height: 1.45; }
+</style>
+</head>
+<body>
+  <div class="eyebrow">INCRIO · BRAND EXPLORATION · BRIDGE V2</div>
+  <h1>Logo Redesign Studio</h1>
+  <p class="lead">Offline preview synced with <code>Incrio Figma Bridge</code>. Compare the shipped baseline alongside five directions across OLED, Light, Monochrome, lockups, Android 108dp adaptive masks, Material You themed icon preview, and framed optical sizes.</p>
+  <main class="grid">
+    <article class="card ">
+      <div class="meta-row">
+        <div class="meta">SELECTED · V3 <span>· flat-bars</span></div>
+        <div class="pill">FLAT 2D</div>
+      </div>
+      <h2>Flat Ascending Bars + Dot</h2>
+      <p class="tag">Minimal flat 2D adaptive icon: matte obsidian base, muted slate leading bars, and crisp white i bar + dot. Zero glass, gradients, or glows.</p>
+
+      <div class="tiles">
+        <div class="tile oled"><div class="mark lg"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#F5F5F7"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#F5F5F7"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div><span>OLED</span></div>
+        <div class="tile light"><div class="mark lg"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#0B0B0D"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#0B0B0D"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#0B0B0D"/>
+  <circle cx="75" cy="22" r="8" fill="#0B0B0D"/>
+</svg></div><span>Light</span></div>
+        <div class="tile mono"><div class="mark lg"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#000000"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#000000"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#000000"/>
+  <circle cx="75" cy="22" r="8" fill="#000000"/>
+</svg></div><span>Mono</span></div>
+      </div>
+
+      <div class="lockups">
+        <div class="lock dark"><div class="mark sm"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#F5F5F7"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#F5F5F7"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div><strong>Incrio.</strong></div>
+        <div class="lock light"><div class="mark sm"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#0B0B0D"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#0B0B0D"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#0B0B0D"/>
+  <circle cx="75" cy="22" r="8" fill="#0B0B0D"/>
+</svg></div><strong>Incrio.</strong></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="subhead">ADAPTIVE ICON MASKS · 108dp + 66dp SAFE ZONE</div>
+      <div class="masks">
+        
+          <div class="mask-item">
+            <div class="mask-tile flat" style="border-radius:50%">
+              
+              <div class="fg" style="width:52px;height:52px"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#7E8088"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#7E8088"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div>
+              <div class="safe"></div>
+            </div>
+            <span>Circle</span>
+          </div>
+        
+          <div class="mask-item">
+            <div class="mask-tile flat" style="border-radius:24%">
+              
+              <div class="fg" style="width:52px;height:52px"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#7E8088"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#7E8088"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div>
+              <div class="safe"></div>
+            </div>
+            <span>Squircle</span>
+          </div>
+        
+          <div class="mask-item">
+            <div class="mask-tile flat" style="border-radius:17%">
+              
+              <div class="fg" style="width:52px;height:52px"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#7E8088"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#7E8088"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div>
+              <div class="safe"></div>
+            </div>
+            <span>Rounded</span>
+          </div>
+        
+          <div class="mask-item">
+            <div class="mask-tile themed" style="border-radius:50%">
+              
+              <div class="fg" style="width:52px;height:52px"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#164C2E"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#164C2E"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#164C2E"/>
+  <circle cx="75" cy="22" r="8" fill="#164C2E"/>
+</svg></div>
+              
+            </div>
+            <span>Themed</span>
+          </div>
+        
+      </div>
+
+      <div class="subhead">OPTICAL LEGIBILITY CHECK · 48 / 32 / 24 / 16 px</div>
+      <div class="sizes">
+        
+          <div class="sz">
+            <div class="sz-box" style="width:64px;height:64px">
+              <div class="mark" style="width:48px;height:48px"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#F5F5F7"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#F5F5F7"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div>
+            </div>
+            <span>48px</span>
+          </div>
+        
+          <div class="sz">
+            <div class="sz-box" style="width:50px;height:50px">
+              <div class="mark" style="width:32px;height:32px"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#F5F5F7"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#F5F5F7"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div>
+            </div>
+            <span>32px</span>
+          </div>
+        
+          <div class="sz">
+            <div class="sz-box" style="width:42px;height:42px">
+              <div class="mark" style="width:24px;height:24px"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#F5F5F7"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#F5F5F7"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div>
+            </div>
+            <span>24px</span>
+          </div>
+        
+          <div class="sz">
+            <div class="sz-box" style="width:34px;height:34px">
+              <div class="mark" style="width:16px;height:16px"><svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="17" y="62" width="16" height="24" rx="8" fill="#F5F5F7"/>
+  <rect x="42" y="50" width="16" height="36" rx="8" fill="#F5F5F7"/>
+  <rect x="67" y="38" width="16" height="48" rx="8" fill="#F5F5F7"/>
+  <circle cx="75" cy="22" r="8" fill="#F5F5F7"/>
+</svg></div>
+            </div>
+            <span>16px</span>
+          </div>
+        
+      </div>
+      <p class="notes">Bars 16×24 / 36 / 48 (rx=8), exact +12 step rhythm, dot r=8. Adaptive scale 0.68 inside 66dp safe zone. Leading bars #7E8088 (~4.9:1), hero i #F5F5F7 (~17.7:1) on #0E0E10.</p>
+    </article></main>
+</body>
+</html>

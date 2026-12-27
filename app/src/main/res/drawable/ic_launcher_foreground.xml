@@ -1,217 +1,27 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Concentric iOS Liquid Glass outer squircle bezel (58x58dp, stays inside 72dp visible mask) -->
-    <path
-        android:fillColor="@android:color/transparent"
-        android:pathData="M45,25 L63,25 C78,25 83,30 83,45 L83,63 C83,78 78,83 63,83 L45,83 C30,83 25,78 25,63 L25,45 C25,30 30,25 45,25 Z"
-        android:strokeWidth="1.1">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:startX="25"
-                android:startY="25"
-                android:endX="83"
-                android:endY="83"
-                android:type="linear">
-                <item android:color="#CCFFFFFF" android:offset="0" />
-                <item android:color="#26FFFFFF" android:offset="0.28" />
-                <item android:color="#1AFFFFFF" android:offset="0.72" />
-                <item android:color="#B3E4FFF3" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Inner frosted glass squircle card (54x54dp, strictly inside 66dp safe zone) -->
-    <path
-        android:pathData="M45,27 L63,27 C76.5,27 81,31.5 81,45 L81,63 C81,76.5 76.5,81 63,81 L45,81 C31.5,81 27,76.5 27,63 L27,45 C27,31.5 31.5,27 45,27 Z"
-        android:strokeWidth="0.65">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="27"
-                android:startY="27"
-                android:endX="81"
-                android:endY="81"
-                android:type="linear">
-                <item android:color="#17FFFFFF" android:offset="0" />
-                <item android:color="#06FFFFFF" android:offset="0.48" />
-                <item android:color="#0F9AF0CB" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:startX="27"
-                android:startY="27"
-                android:endX="81"
-                android:endY="81"
-                android:type="linear">
-                <item android:color="#47FFFFFF" android:offset="0" />
-                <item android:color="#12FFFFFF" android:offset="0.5" />
-                <item android:color="#4DE6FFF3" android:offset="1" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Liquid Bars + Dot centered cleanly inside the inner glass squircle -->
+    <!-- Flat 2D ascending capsules + dot centered in Android's 66x66 dp safe zone -->
     <group
         android:pivotX="50"
         android:pivotY="50"
-        android:scaleX="0.58"
-        android:scaleY="0.58"
+        android:scaleX="0.68"
+        android:scaleY="0.68"
         android:translateX="4"
         android:translateY="4">
-
-        <!-- Soft ambient shadows under recessed capsules -->
         <path
-            android:fillColor="#66000000"
-            android:pathData="M18,72 A8,8 0 0,1 34,72 L34,80 A8,8 0 0,1 18,80 Z" />
+            android:fillColor="#FF7E8088"
+            android:pathData="M17,70 A8,8 0 0,1 33,70 L33,78 A8,8 0 0,1 17,78 Z" />
         <path
-            android:fillColor="#66000000"
-            android:pathData="M43,60 A8,8 0 0,1 59,60 L59,80 A8,8 0 0,1 43,80 Z" />
-
-        <!-- Subtle diffused backlit ice-mint glow around hero bar 3 + dot -->
+            android:fillColor="#FF7E8088"
+            android:pathData="M42,58 A8,8 0 0,1 58,58 L58,78 A8,8 0 0,1 42,78 Z" />
         <path
-            android:fillColor="@android:color/transparent"
-            android:pathData="M67,46 A8,8 0 0,1 83,46 L83,78 A8,8 0 0,1 67,78 Z"
-            android:strokeWidth="8"
-            android:strokeColor="#189AF0CB" />
+            android:fillColor="#FFF5F5F7"
+            android:pathData="M67,46 A8,8 0 0,1 83,46 L83,78 A8,8 0 0,1 67,78 Z" />
         <path
-            android:fillColor="@android:color/transparent"
-            android:pathData="M75,14 A8,8 0 1,0 75,30 A8,8 0 1,0 75,14 Z"
-            android:strokeWidth="8"
-            android:strokeColor="#189AF0CB" />
-        <path
-            android:fillColor="@android:color/transparent"
-            android:pathData="M67,46 A8,8 0 0,1 83,46 L83,78 A8,8 0 0,1 67,78 Z"
-            android:strokeWidth="3.6"
-            android:strokeColor="#2CD6FCEE" />
-        <path
-            android:fillColor="@android:color/transparent"
-            android:pathData="M75,14 A8,8 0 1,0 75,30 A8,8 0 1,0 75,14 Z"
-            android:strokeWidth="3.6"
-            android:strokeColor="#2CD6FCEE" />
-
-        <!-- Bar 1 (recessed frosted dark-glass capsule) -->
-        <path
-            android:pathData="M17,70 A8,8 0 0,1 33,70 L33,78 A8,8 0 0,1 17,78 Z"
-            android:strokeWidth="1.2">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:startX="17"
-                    android:startY="62"
-                    android:endX="33"
-                    android:endY="86"
-                    android:type="linear">
-                    <item android:color="#FF343941" android:offset="0" />
-                    <item android:color="#FF1E2228" android:offset="0.55" />
-                    <item android:color="#FF15181C" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:startX="17"
-                    android:startY="62"
-                    android:endX="33"
-                    android:endY="86"
-                    android:type="linear">
-                    <item android:color="#88FFFFFF" android:offset="0" />
-                    <item android:color="#22FFFFFF" android:offset="0.52" />
-                    <item android:color="#66B8C8C2" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-        </path>
-
-        <!-- Bar 2 (recessed frosted dark-glass capsule, brighter step) -->
-        <path
-            android:pathData="M42,58 A8,8 0 0,1 58,58 L58,78 A8,8 0 0,1 42,78 Z"
-            android:strokeWidth="1.2">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:startX="42"
-                    android:startY="50"
-                    android:endX="58"
-                    android:endY="86"
-                    android:type="linear">
-                    <item android:color="#FF404650" android:offset="0" />
-                    <item android:color="#FF242930" android:offset="0.55" />
-                    <item android:color="#FF181B20" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:startX="42"
-                    android:startY="50"
-                    android:endX="58"
-                    android:endY="86"
-                    android:type="linear">
-                    <item android:color="#99FFFFFF" android:offset="0" />
-                    <item android:color="#29FFFFFF" android:offset="0.52" />
-                    <item android:color="#77C8DBD4" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-        </path>
-
-        <!-- Bar 3 (hero frosted luminous silver-white / ice-mint 'i' stem) -->
-        <path
-            android:pathData="M67,46 A8,8 0 0,1 83,46 L83,78 A8,8 0 0,1 67,78 Z"
-            android:strokeWidth="1.3">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:startX="67"
-                    android:startY="38"
-                    android:endX="83"
-                    android:endY="86"
-                    android:type="linear">
-                    <item android:color="#FFF5FAF8" android:offset="0" />
-                    <item android:color="#FFD8EAE4" android:offset="0.58" />
-                    <item android:color="#FFB6CFC6" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:startX="67"
-                    android:startY="38"
-                    android:endX="83"
-                    android:endY="86"
-                    android:type="linear">
-                    <item android:color="#FFFFFFFF" android:offset="0" />
-                    <item android:color="#A6FFFFFF" android:offset="0.55" />
-                    <item android:color="#FFF0FFF8" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-        </path>
-
-        <!-- Hovering frosted luminous dot completing the 'i' -->
-        <path
-            android:pathData="M75,14 A8,8 0 1,0 75,30 A8,8 0 1,0 75,14 Z"
-            android:strokeWidth="1.3">
-            <aapt:attr name="android:fillColor">
-                <gradient
-                    android:startX="67"
-                    android:startY="14"
-                    android:endX="83"
-                    android:endY="30"
-                    android:type="linear">
-                    <item android:color="#FFF8FCFB" android:offset="0" />
-                    <item android:color="#FFDCEDE7" android:offset="0.58" />
-                    <item android:color="#FFBDD6CD" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-            <aapt:attr name="android:strokeColor">
-                <gradient
-                    android:startX="67"
-                    android:startY="14"
-                    android:endX="83"
-                    android:endY="30"
-                    android:type="linear">
-                    <item android:color="#FFFFFFFF" android:offset="0" />
-                    <item android:color="#B3FFFFFF" android:offset="0.5" />
-                    <item android:color="#FFF2FFF9" android:offset="1" />
-                </gradient>
-            </aapt:attr>
-        </path>
+            android:fillColor="#FFF5F5F7"
+            android:pathData="M75,14 A8,8 0 1,0 75,30 A8,8 0 1,0 75,14 Z" />
     </group>
 </vector>

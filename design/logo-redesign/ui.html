@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #0f0f11;
+    --surface: #18181b;
+    --surface-2: #222226;
+    --border: #2c2c32;
+    --text: #f5f5f7;
+    --muted: #a8a8b2;
+    --subtle: #787882;
+    --green: #34c759;
+    --mint: #9af0cb;
+    --warn: #ff9f0a;
+    --err: #ff6961;
+    --btn: #f5f5f7;
+    --btn-text: #0b0b0d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font: 12px/1.45 Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .brand h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .brand .sub {
+    margin: 1px 0 0;
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--subtle);
+  }
+  .pill.live {
+    color: var(--green);
+    border-color: rgba(52, 199, 89, 0.35);
+    background: rgba(52, 199, 89, 0.1);
+  }
+  .pill.live .dot { background: var(--green); }
+  .pill.warn { color: var(--warn); }
+  .pill.warn .dot { background: var(--warn); }
+
+  .tabs {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .tab {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 6px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  label.field {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 0 0 5px;
+    letter-spacing: 0.02em;
+  }
+  select, textarea, input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #121215;
+    color: var(--text);
+    font: inherit;
+    font-size: 11.5px;
+  }
+  select:last-child, input[type="text"]:last-child, textarea:last-child { margin-bottom: 0; }
+  textarea {
+    min-height: 118px;
+    font: 10.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: vertical;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .swatch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #121215;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .swatch.active {
+    border-color: var(--text);
+    color: var(--text);
+    background: var(--surface-2);
+  }
+  .swatch .sw {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 0;
+    font-size: 11.5px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .toggle span small { display: block; color: var(--subtle); font-size: 10px; }
+  .toggle input { accent-color: var(--green); width: 15px; height: 15px; cursor: pointer; }
+
+  .row { display: flex; gap: 7px; margin-top: 8px; }
+  .row.first { margin-top: 0; }
+  button.primary, button.secondary {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  button.primary { background: var(--btn); color: var(--btn-text); }
+  button.secondary { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+  button.compact { padding: 6px 8px; font-size: 10.5px; font-weight: 500; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .hint {
+    margin: 6px 0 0;
+    color: var(--subtle);
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .hint code { color: var(--mint); font-family: ui-monospace, Menlo, monospace; }
+
+  .logbox {
+    margin: 0;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #09090b;
+    color: #d6d6de;
+    font: 10.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    height: 280px;
+    overflow: auto;
+  }
+  .status-line {
+    margin-top: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #09090b;
+    color: var(--muted);
+    font: 10.5px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">
+      <h2>Incrio Figma Bridge</h2>
+      <p class="sub">Zero-MCP local engine · Editable vectors</p>
+    </div>
+    <div id="connPill" class="pill"><span class="dot"></span><span id="connText">Manual</span></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="studio">Studio</button>
+    <button class="tab" data-tab="bridge">Bridge</button>
+    <button class="tab" data-tab="log">Log</button>
+  </div>
+
+  <!-- TAB 1: STUDIO -->
+  <section id="tab-studio">
+    <div class="card">
+      <label class="field" for="targetConcept">Target concept</label>
+      <select id="targetConcept">
+        <option value="all">Latest design (1)</option>
+      </select>
+
+      <label class="field">Dark icon accent</label>
+      <div class="swatches" id="accentPicker">
+        <button type="button" class="swatch" data-accent="none"><span class="sw" style="background:#f5f5f7"></span>Mono</button>
+        <button type="button" class="swatch active" data-accent="default"><span class="sw" style="background:#34c759"></span>Concept</button>
+        <button type="button" class="swatch" data-accent="mint"><span class="sw" style="background:#9af0cb"></span>Mint</button>
+      </div>
+
+      <label class="toggle">
+        <span>Unlit dot sockets <small>Show subtle matrix grid on Concepts B &amp; E</small></span>
+        <input type="checkbox" id="showGhosts" checked>
+      </label>
+      <label class="toggle">
+        <span>66dp safe-zone guide <small>Dashed Android adaptive crop circle</small></span>
+        <input type="checkbox" id="showSafeZone" checked>
+      </label>
+    </div>
+
+    <div class="row first">
+      <button class="secondary" id="inspectBtn">Inspect file</button>
+      <button class="primary" id="buildBtn">Build / Refresh</button>
+    </div>
+    <div class="row">
+      <button class="secondary compact" id="pullSelQuick">Inspect selection</button>
+      <button class="secondary compact" id="snapQuick">Snapshot PNG</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: BRIDGE -->
+  <section id="tab-bridge" class="hidden">
+    <div class="card">
+      <label class="toggle">
+        <span>Live Auto-Bridge <small>Polls local <code>localhost:4182</code> (no copy-paste)</small></span>
+        <input type="checkbox" id="liveToggle">
+      </label>
+      <p class="hint">Start locally with <code>node design/logo-redesign/bridge-server.js</code>. When offline, manual paste below still works 100%.</p>
+    </div>
+
+    <div class="card">
+      <label class="field" for="bridgeSlot">Slot ID (for SVG/JSON updates)</label>
+      <input type="text" id="bridgeSlot" placeholder="concept-b  (or e.g. concept-f)">
+
+      <label class="field" for="bridgePayload">Paste JSON spec, &lt;svg&gt;, or Plugin JS</label>
+      <textarea id="bridgePayload" placeholder='{"id":"concept-b","name":"Matrix Rise v2","svg":"<svg ...>...</svg>"}'></textarea>
+
+      <div class="row first">
+        <button class="secondary compact" id="pullSvgBtn">Pull SVG</button>
+        <button class="secondary compact" id="runJsBtn">Run JS</button>
+        <button class="primary compact" id="pushBtn">Apply Spec</button>
+      </div>
+      <div class="row">
+        <button class="secondary compact" id="copyBtn">Copy box</button>
+        <button class="secondary compact" id="clearBoxBtn">Clear</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LOG -->
+  <section id="tab-log" class="hidden">
+    <pre class="logbox" id="logBox"></pre>
+    <div class="row">
+      <button class="secondary compact" id="copyLogBtn">Copy log</button>
+      <button class="secondary compact" id="clearLogBtn">Clear log</button>
+    </div>
+  </section>
+
+  <div class="status-line" id="statusLine">Initializing…</div>
+
+<script>
+const BRIDGE_URL = 'http://localhost:4182';
+const $ = id => document.getElementById(id);
+
+let accentMode = 'default';
+let busy = false;
+let pollTimer = null;
+let pendingBridgeId = null;
+let logLines = [];
+
+function now() {
+  return new Date().toTimeString().slice(0, 8);
+}
+
+function addLog(text, icon) {
+  const line = `[${now()}] ${icon || '•'} ${text}`;
+  logLines.push(line);
+  if (logLines.length > 80) logLines = logLines.slice(-80);
+  $('logBox').textContent = logLines.join('\n');
+  $('logBox').scrollTop = $('logBox').scrollHeight;
+  $('statusLine').textContent = (icon || '•') + ' ' + text.split('\n')[0];
+}
+
+function setConn(state, label) {
+  const pill = $('connPill');
+  pill.className = 'pill' + (state === 'live' ? ' live' : state === 'warn' ? ' warn' : '');
+  $('connText').textContent = label;
+}
+
+function setBusy(v) {
+  busy = v;
+  document.querySelectorAll('#tab-studio button, #tab-bridge button').forEach(b => {
+    b.disabled = v;
+  });
+}
+
+function currentOpts() {
+  return {
+    accentMode,
+    showGhosts: $('showGhosts').checked,
+    showSafeZone: $('showSafeZone').checked
+  };
+}
+
+function post(msg) {
+  setBusy(true);
+  parent.postMessage({ pluginMessage: msg }, '*');
+}
+
+function copyText(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+}
+
+// Tabs
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    ['studio', 'bridge', 'log'].forEach(k => {
+      $('tab-' + k).classList.toggle('hidden', k !== tab);
+    });
+  };
+});
+
+// Accent picker
+document.querySelectorAll('#accentPicker .swatch').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#accentPicker .swatch').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    accentMode = btn.dataset.accent;
+  };
+});
+
+// Studio actions
+$('inspectBtn').onclick = () => post({ type: 'inspect' });
+$('buildBtn').onclick = () => post(Object.assign({ type: 'build', target: $('targetConcept').value }, currentOpts()));
+$('pullSelQuick').onclick = () => post({ type: 'inspect-selection' });
+$('snapQuick').onclick = () => post({ type: 'snapshot' });
+
+// Manual bridge actions
+$('pullSvgBtn').onclick = () => post({ type: 'export-selection' });
+$('pushBtn').onclick = () => post(Object.assign({
+  type: 'bridge-apply',
+  slot: $('bridgeSlot').value.trim(),
+  payload: $('bridgePayload').value.trim()
+}, currentOpts()));
+$('runJsBtn').onclick = () => post({ type: 'run-js', code: $('bridgePayload').value });
+$('copyBtn').onclick = () => { copyText($('bridgePayload').value); addLog('Copied payload box.', '✓'); };
+$('clearBoxBtn').onclick = () => { $('bridgePayload').value = ''; };
+
+// Log actions
+$('copyLogBtn').onclick = () => { copyText(logLines.join('\n')); addLog('Copied log.', '✓'); };
+$('clearLogBtn').onclick = () => { logLines = []; $('logBox').textContent = ''; };
+
+// Live Auto-Bridge polling
+async function reportBridgeResult(reqId, result) {
+  try {
+    await fetch(BRIDGE_URL + '/result', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: reqId, ok: !result.error, data: result })
+    });
+  } catch (err) {
+    setConn('warn', 'Post failed');
+    addLog('Bridge reply failed: ' + err.message, '⚠');
+  }
+}
+
+async function pollOnce() {
+  if (!$('liveToggle').checked) {
+    setConn('off', 'Manual');
+    return;
+  }
+  if (busy || pendingBridgeId) return;
+  try {
+    const res = await fetch(BRIDGE_URL + '/poll', { method: 'GET' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    setConn('live', 'Live');
+    const cmd = await res.json();
+    if (cmd && cmd.id && cmd.type) {
+      pendingBridgeId = cmd.id;
+      addLog('Bridge ← ' + cmd.type + (cmd.target ? ' (' + cmd.target + ')' : ''), '•');
+      post(Object.assign({}, currentOpts(), cmd, { _bridgeId: cmd.id }));
+    }
+  } catch (_) {
+    setConn('off', 'Offline');
+  }
+}
+
+function startPolling() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollOnce();
+  pollTimer = setInterval(pollOnce, 1400);
+}
+
+$('liveToggle').onchange = () => {
+  if ($('liveToggle').checked) startPolling();
+  else {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+    setConn('off', 'Manual');
+  }
+};
+
+onmessage = async e => {
+  const m = e.data.pluginMessage;
+  if (!m) return;
+  setBusy(false);
+
+  if (m.type === 'init') {
+    const sel = $('targetConcept');
+    sel.innerHTML = m.concepts.length === 1
+      ? '<option value="all">Latest design (1)</option>'
+      : '<option value="all">All concepts (' + m.concepts.length + ')</option>';
+    for (const c of m.concepts) sel.add(new Option(c.label + ' — ' + c.name, c.id));
+    addLog(m.message, '✓');
+    return;
+  }
+
+  if (m.type === 'export') {
+    $('bridgePayload').value = m.svg;
+    addLog(m.message, '✓');
+  } else if (m.error) {
+    addLog(m.message || m.error, '⚠');
+  } else {
+    addLog(m.message || 'Done.', '✓');
+  }
+
+  if (m._bridgeId) {
+    const id = m._bridgeId;
+    pendingBridgeId = null;
+    await reportBridgeResult(id, m);
+  }
+};
+</script>
+</body>
+</html>

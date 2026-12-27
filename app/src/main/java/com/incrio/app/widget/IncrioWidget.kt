@@ -1,4 +1,4 @@
-package com.incrio.app.poc
+package com.incrio.app.widget
 
 import android.app.UiModeManager
 import android.content.Context
@@ -7,10 +7,10 @@ import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Color
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -55,9 +55,13 @@ import com.incrio.app.data.prefs.AppPreferencesStore
 import com.incrio.app.domain.CountingMode
 import com.incrio.app.domain.DailyModePolicy
 import com.incrio.app.domain.TrackerRules
+import com.incrio.app.poc.CheckPlacement
+import com.incrio.app.poc.DotMatrixGlyphs
+import com.incrio.app.poc.DotMatrixRenderer
+import com.incrio.app.poc.WidgetLayoutPolicy
+import com.incrio.app.poc.WidgetLayoutSpec
 import com.incrio.app.ui.theme.AppearancePolicy
 import com.incrio.app.ui.theme.Layout
-import com.incrio.app.ui.theme.palette
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -68,7 +72,8 @@ import java.util.concurrent.atomic.AtomicLong
 internal object WidgetPulseState {
     const val PULSE_DURATION_MS = 150L
     const val PULSE_DOT_FILL_RATIO = 0.85f
-    val PULSE_COLOR = Color(0xFFC8FBE3)
+    val PULSE_COLOR_DARK = Color(0xFFC8FBE3)
+    val PULSE_COLOR_LIGHT = Color(0xFF16793B)
 
     private val sequence = AtomicLong(0L)
     private val activeTokens = ConcurrentHashMap<Int, Long>()
@@ -87,17 +92,17 @@ internal object WidgetPulseState {
 }
 
 /**
- * Home-screen Glance widget backed by Room via TrackerRepository.
- * Collects state scoped strictly to its own appWidgetId and resolves
- * appearance from persisted DataStore preferences + system day/night & contrast.
+ * Production home-screen Glance widget backed by Room via TrackerRepository.
+ * Read-only in provideGlance so canceling APPWIDGET_CONFIGURE leaves zero orphan DB rows.
  */
-class IncrioPocWidget : GlanceAppWidget() {
+class IncrioWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Responsive(
         setOf(
             COMPACT_SIZE,
             WIDE_SIZE,
-            SQUARE_SIZE
+            SQUARE_SIZE,
+            BANNER_SIZE
         )
     )
 
@@ -107,16 +112,7 @@ class IncrioPocWidget : GlanceAppWidget() {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
 
         if (appWidgetId <= 0) {
-            val previewRow = BoundWidgetRow(
-                appWidgetId = 0,
-                trackerId = 0L,
-                trackerName = TrackerRules.DEFAULT_TRACKER_NAME,
-                mode = CountingMode.FREQUENCY,
-                count = 0,
-                lastIncrementLocalDate = null,
-                themeId = TrackerRules.DEFAULT_THEME_ID,
-                showLabel = true
-            )
+            val previewRow = previewRow(appWidgetId = 0)
             provideContent {
                 val prefs by prefsStore.preferences.collectAsState(initial = initialPrefs)
                 RenderWidget(row = previewRow, prefs = prefs)
@@ -125,7 +121,7 @@ class IncrioPocWidget : GlanceAppWidget() {
         }
 
         val repository = TrackerRepository.getInstance(context)
-        val initialRow = repository.getOrInitWidget(appWidgetId)
+        val initialRow = repository.getBoundWidgetOrNull(appWidgetId) ?: previewRow(appWidgetId)
 
         provideContent {
             val widgetRow by repository.flowForWidget(appWidgetId).collectAsState(initial = initialRow)
@@ -147,20 +143,16 @@ class IncrioPocWidget : GlanceAppWidget() {
         } else {
             false
         }
-        val dayResolved = AppearancePolicy.resolve(
-            themePreference = prefs.themePreference,
-            contrastPreference = prefs.contrastPreference,
-            systemDark = false,
-            systemContrast = systemContrast
-        )
-        val nightResolved = AppearancePolicy.resolve(
+        val resolvedContrast = AppearancePolicy.resolve(
             themePreference = prefs.themePreference,
             contrastPreference = prefs.contrastPreference,
             systemDark = true,
             systemContrast = systemContrast
+        ).contrast
+        val presetPalette = WidgetThemePresets.resolve(
+            themeId = row.themeId,
+            contrast = resolvedContrast
         )
-        val dayPalette = palette(dark = dayResolved.dark, contrast = dayResolved.contrast)
-        val nightPalette = palette(dark = nightResolved.dark, contrast = nightResolved.contrast)
 
         val todayLocalDate = DailyModePolicy.localDateString(System.currentTimeMillis())
         val isDoneToday = row.mode == CountingMode.DAILY &&
@@ -186,10 +178,12 @@ class IncrioPocWidget : GlanceAppWidget() {
             ImageProvider(digitMaskBitmap)
         }
 
+        val isLightSurface = presetPalette.id == WidgetThemePresets.PAPER_ID
         val countProvider = if (isPulsing) {
-            ColorProvider(day = WidgetPulseState.PULSE_COLOR, night = WidgetPulseState.PULSE_COLOR)
+            val pulseColor = if (isLightSurface) WidgetPulseState.PULSE_COLOR_LIGHT else WidgetPulseState.PULSE_COLOR_DARK
+            ColorProvider(day = pulseColor, night = pulseColor)
         } else {
-            ColorProvider(day = dayPalette.widgetCount, night = nightPalette.widgetCount)
+            ColorProvider(day = presetPalette.count, night = presetPalette.count)
         }
 
         WidgetContent(
@@ -197,8 +191,9 @@ class IncrioPocWidget : GlanceAppWidget() {
             spec = spec,
             isDoneToday = isDoneToday,
             bitmapProvider = bitmapProvider,
-            surfaceColor = ColorProvider(day = dayPalette.widgetSurface, night = nightPalette.widgetSurface),
-            labelColor = ColorProvider(day = dayPalette.widgetLabel, night = nightPalette.widgetLabel),
+            surfaceColor = ColorProvider(day = presetPalette.surface, night = presetPalette.surface),
+            labelColor = ColorProvider(day = presetPalette.label, night = presetPalette.label),
+            doneColor = ColorProvider(day = presetPalette.doneAccent, night = presetPalette.doneAccent),
             counterColor = countProvider
         )
     }
@@ -211,6 +206,7 @@ class IncrioPocWidget : GlanceAppWidget() {
         bitmapProvider: ImageProvider?,
         surfaceColor: GlanceColorProvider,
         labelColor: GlanceColorProvider,
+        doneColor: GlanceColorProvider,
         counterColor: GlanceColorProvider
     ) {
         val displayLabel = row.trackerName.uppercase()
@@ -219,6 +215,7 @@ class IncrioPocWidget : GlanceAppWidget() {
             row.mode == CountingMode.DAILY -> "DAILY"
             else -> "FREQUENCY"
         }
+        val statusColor = if (isDoneToday) doneColor else labelColor
         val description = buildString {
             append(displayLabel)
             append(", ")
@@ -245,7 +242,7 @@ class IncrioPocWidget : GlanceAppWidget() {
                 .background(surfaceColor)
                 .then(cornerModifier)
                 .semantics { contentDescription = description }
-                .clickable(actionRunCallback<PocIncrementAction>())
+                .clickable(actionRunCallback<WidgetIncrementAction>())
                 .padding(spec.paddingDp),
             contentAlignment = Alignment.Center
         ) {
@@ -255,10 +252,12 @@ class IncrioPocWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (spec.showActivityLabel) {
+                    val checkOnLabel = spec.checkPlacement == CheckPlacement.LabelRow
                     CaptionRow(
                         text = displayLabel,
-                        withCheck = spec.checkPlacement == CheckPlacement.LabelRow,
-                        labelColor = labelColor
+                        withCheck = checkOnLabel,
+                        textColor = labelColor,
+                        checkColor = doneColor
                     )
                     Spacer(modifier = GlanceModifier.height(spec.gapDp))
                 }
@@ -291,14 +290,15 @@ class IncrioPocWidget : GlanceAppWidget() {
                     CaptionRow(
                         text = modeText,
                         withCheck = spec.checkPlacement == CheckPlacement.ModeRow,
-                        labelColor = labelColor
+                        textColor = statusColor,
+                        checkColor = doneColor
                     )
                 } else if (spec.checkPlacement == CheckPlacement.Standalone) {
                     Spacer(modifier = GlanceModifier.height(spec.gapDp))
                     Image(
                         provider = ImageProvider(R.drawable.ic_check),
                         contentDescription = null,
-                        colorFilter = ColorFilter.tint(labelColor),
+                        colorFilter = ColorFilter.tint(doneColor),
                         modifier = GlanceModifier.size(Layout.Icon.inline)
                     )
                 }
@@ -310,7 +310,8 @@ class IncrioPocWidget : GlanceAppWidget() {
     private fun CaptionRow(
         text: String,
         withCheck: Boolean,
-        labelColor: GlanceColorProvider
+        textColor: GlanceColorProvider,
+        checkColor: GlanceColorProvider
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -320,7 +321,7 @@ class IncrioPocWidget : GlanceAppWidget() {
                 Image(
                     provider = ImageProvider(R.drawable.ic_check),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(labelColor),
+                    colorFilter = ColorFilter.tint(checkColor),
                     modifier = GlanceModifier.size(Layout.Icon.inline)
                 )
                 Spacer(modifier = GlanceModifier.width(Layout.Space.xxs))
@@ -328,7 +329,7 @@ class IncrioPocWidget : GlanceAppWidget() {
             Text(
                 text = text,
                 style = TextStyle(
-                    color = labelColor,
+                    color = textColor,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center
@@ -338,9 +339,21 @@ class IncrioPocWidget : GlanceAppWidget() {
         }
     }
 
+    private fun previewRow(appWidgetId: Int) = BoundWidgetRow(
+        appWidgetId = appWidgetId,
+        trackerId = 0L,
+        trackerName = TrackerRules.DEFAULT_TRACKER_NAME,
+        mode = CountingMode.FREQUENCY,
+        count = 0,
+        lastIncrementLocalDate = null,
+        themeId = TrackerRules.DEFAULT_THEME_ID,
+        showLabel = true
+    )
+
     private companion object {
         val COMPACT_SIZE = DpSize(Layout.Widget.short, Layout.Widget.short)
         val WIDE_SIZE = DpSize(Layout.Widget.long, Layout.Widget.short)
         val SQUARE_SIZE = DpSize(Layout.Widget.long, Layout.Widget.long)
+        val BANNER_SIZE = DpSize(310.dp, 110.dp)
     }
 }

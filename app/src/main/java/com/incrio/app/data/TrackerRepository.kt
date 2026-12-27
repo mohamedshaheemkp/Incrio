@@ -14,6 +14,7 @@ import com.incrio.app.domain.DailyModePolicy
 import com.incrio.app.domain.EventType
 import com.incrio.app.domain.TrackerRules
 import com.incrio.app.poc.DoubleTapDetector
+import com.incrio.app.widget.WidgetThemePresets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,6 +58,7 @@ class TrackerRepository internal constructor(
     private var doubleTapDetector = DoubleTapDetector()
 
     val boundWidgets: Flow<List<BoundWidgetRow>> = bindingDao.observeAllBoundWidgets()
+    val allTrackers: Flow<List<TrackerEntity>> = trackerDao.observeAll()
 
     fun observeRecentEvents(trackerId: Long, limit: Int = 50): Flow<List<ActivityEventEntity>> {
         return eventDao.observeRecentForTracker(trackerId, limit)
@@ -76,6 +78,88 @@ class TrackerRepository internal constructor(
             doubleTapDetector = DoubleTapDetector(prefsStore.currentDoubleTapWindowMs())
             ready = true
         }
+    }
+
+    suspend fun getBoundWidgetOrNull(appWidgetId: Int): BoundWidgetRow? {
+        if (appWidgetId <= 0) return null
+        ensureReady()
+        val existing = bindingDao.getBoundWidget(appWidgetId) ?: return null
+        publishWidget(existing)
+        return existing
+    }
+
+    suspend fun getWidgetIdsForTracker(trackerId: Long): List<Int> {
+        ensureReady()
+        return bindingDao.getWidgetIdsForTracker(trackerId)
+    }
+
+    suspend fun configureWidget(
+        appWidgetId: Int,
+        existingTrackerId: Long?,
+        newTrackerName: String,
+        newTrackerMode: CountingMode,
+        themeId: String,
+        showLabel: Boolean,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): BoundWidgetRow? {
+        if (appWidgetId <= 0) return null
+        ensureReady()
+        val normalizedTheme = WidgetThemePresets.normalizeId(themeId)
+        val sanitizedName = TrackerRules.sanitizeName(newTrackerName)
+        val configured = database.withTransaction {
+            val tracker = if (existingTrackerId != null) {
+                trackerDao.getById(existingTrackerId)
+            } else {
+                val createdId = trackerDao.insert(
+                    TrackerEntity(
+                        name = sanitizedName,
+                        mode = newTrackerMode,
+                        count = 0,
+                        lastIncrementLocalDate = null,
+                        createdAtEpochMs = nowEpochMs,
+                        updatedAtEpochMs = nowEpochMs,
+                        sortOrder = trackerDao.nextSortOrder()
+                    )
+                )
+                trackerDao.getById(createdId)
+            } ?: return@withTransaction null
+
+            bindingDao.upsert(
+                WidgetBindingEntity(
+                    appWidgetId = appWidgetId,
+                    trackerId = tracker.id,
+                    themeId = normalizedTheme,
+                    showLabel = showLabel,
+                    createdAtEpochMs = nowEpochMs
+                )
+            )
+            BoundWidgetRow(
+                appWidgetId = appWidgetId,
+                trackerId = tracker.id,
+                trackerName = tracker.name,
+                mode = tracker.mode,
+                count = tracker.count,
+                lastIncrementLocalDate = tracker.lastIncrementLocalDate,
+                themeId = normalizedTheme,
+                showLabel = showLabel
+            )
+        } ?: return null
+        publishWidget(configured)
+        return configured
+    }
+
+    suspend fun setWidgetTheme(appWidgetId: Int, themeId: String): BoundWidgetRow? {
+        if (appWidgetId <= 0) return null
+        ensureReady()
+        val normalizedTheme = WidgetThemePresets.normalizeId(themeId)
+        val updated = database.withTransaction {
+            val current = bindingDao.getBoundWidget(appWidgetId) ?: return@withTransaction null
+            if (current.themeId == normalizedTheme) return@withTransaction current
+            bindingDao.updateThemeId(appWidgetId, normalizedTheme)
+            current.copy(themeId = normalizedTheme)
+        } ?: return null
+        publishWidget(updated)
+        return updated
     }
 
     suspend fun getOrInitWidget(appWidgetId: Int): BoundWidgetRow {

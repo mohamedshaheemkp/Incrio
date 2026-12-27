@@ -1,4 +1,4 @@
-package com.incrio.app.poc
+package com.incrio.app.widget
 
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
@@ -10,11 +10,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /**
- * Widget receiver managing per-widget binding cleanup when instances are removed.
+ * Production widget receiver handling per-widget binding cleanup when instances are removed.
+ * Tracker data and activity history remain preserved in Room.
  */
-class IncrioPocWidgetReceiver : GlanceAppWidgetReceiver() {
+class IncrioWidgetReceiver : GlanceAppWidgetReceiver() {
 
-    override val glanceAppWidget: GlanceAppWidget = IncrioPocWidget()
+    override val glanceAppWidget: GlanceAppWidget = IncrioWidget()
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)

@@ -69,6 +69,9 @@ interface WidgetBindingDao {
     @Query("UPDATE widget_bindings SET showLabel = :showLabel WHERE appWidgetId = :appWidgetId")
     suspend fun updateShowLabel(appWidgetId: Int, showLabel: Boolean)
 
+    @Query("UPDATE widget_bindings SET themeId = :themeId WHERE appWidgetId = :appWidgetId")
+    suspend fun updateThemeId(appWidgetId: Int, themeId: String)
+
     @Query("DELETE FROM widget_bindings WHERE appWidgetId IN (:appWidgetIds)")
     suspend fun deleteByWidgetIds(appWidgetIds: List<Int>)
 }

@@ -61,8 +61,8 @@ import com.incrio.app.data.prefs.AppPreferencesStore
 import com.incrio.app.data.prefs.ContrastPreference
 import com.incrio.app.data.prefs.ThemePreference
 import com.incrio.app.domain.DailyModePolicy
-import com.incrio.app.poc.IncrioPocWidget
-import com.incrio.app.poc.IncrioPocWidgetReceiver
+import com.incrio.app.widget.IncrioWidget
+import com.incrio.app.widget.IncrioWidgetReceiver
 import com.incrio.app.ui.components.IncrioSnackbarHost
 import com.incrio.app.ui.screens.AppearanceSettingsScreen
 import com.incrio.app.ui.screens.IncrioDestination
@@ -208,20 +208,20 @@ private fun IncrioAppRoot(
 
     suspend fun refreshPlacedWidgets() {
         val manager = GlanceAppWidgetManager(context)
-        val glanceIds = manager.getGlanceIds(IncrioPocWidget::class.java)
+        val glanceIds = manager.getGlanceIds(IncrioWidget::class.java)
         val mapped = LinkedHashMap<Int, GlanceId>(glanceIds.size)
         glanceIds.forEach { glanceId ->
             val appWidgetId = manager.getAppWidgetId(glanceId)
             if (appWidgetId > 0) mapped[appWidgetId] = glanceId
         }
         glanceIdsByWidgetId = mapped
-        repository.syncPlacedWidgets(mapped.keys.toList())
+        repository.ensureReady()
         todayLocalDate = DailyModePolicy.localDateString(System.currentTimeMillis())
         hasLoadedWidgets = true
     }
 
     suspend fun updateAffectedWidgets(widgetIds: List<Int>) {
-        val widget = IncrioPocWidget()
+        val widget = IncrioWidget()
         widgetIds.forEach { wid ->
             glanceIdsByWidgetId[wid]?.let { widget.update(context, it) }
         }
@@ -291,8 +291,8 @@ private fun IncrioAppRoot(
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val submitted = GlanceAppWidgetManager(context).requestPinGlanceAppWidget(
-                receiver = IncrioPocWidgetReceiver::class.java,
-                preview = IncrioPocWidget(),
+                receiver = IncrioWidgetReceiver::class.java,
+                preview = IncrioWidget(),
                 successCallback = callback
             )
             if (!submitted) {
@@ -440,8 +440,17 @@ private fun IncrioAppRoot(
                     } else {
                         WidgetSettingsScreen(
                             row = targetRow,
+                            contrast = resolvedAppearance.contrast,
                             todayLocalDate = todayLocalDate,
                             onBack = ::popDestination,
+                            onSelectTheme = { themeId ->
+                                scope.launch {
+                                    val updated = repository.setWidgetTheme(targetRow.appWidgetId, themeId)
+                                    if (updated != null) {
+                                        updateAffectedWidgets(listOf(targetRow.appWidgetId))
+                                    }
+                                }
+                            },
                             onToggleLabel = {
                                 scope.launch {
                                     val updated = repository.toggleWidgetLabel(targetRow.appWidgetId)

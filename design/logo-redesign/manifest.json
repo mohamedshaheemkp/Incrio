@@ -1,0 +1,19 @@
+{
+  "name": "Incrio Figma Bridge",
+  "id": "1793568148926173499",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:4182"
+    ]
+  },
+  "ui": "ui.html"
+}

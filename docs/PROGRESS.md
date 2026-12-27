@@ -1,14 +1,34 @@
 # Progress Log — Incrio
 
-- **Current State:** Minimalist UI Redesign, Subtle Lumen Polish, iOS Fluid Motion & **Carved Bars** Brand Identity Complete (`0.2.1`, `versionCode=3`, `feature/ui-implementation`)  
-- **On Device (`10AG25395N001RN`):** Cleanly reinstalled (`com.incrio.app` `0.2.1`, `LaunchState: COLD`, `0` errors).
+- **Current State:** **Phase 3 — Widget Feature Complete** implemented (`0.2.1`, `main`, base commit `d76b544`)  
+- **On Device (`10AG25395N001RN`):** Prior `0.2.1` build (`IncrioPocWidgetReceiver`) still installed — reinstall and re-add widgets when ready to test Phase 3 on device.
 
 ## Latest Verification
 
-- **Gradle:** `./gradlew.bat testDebugUnitTest assembleDebug lintDebug` — **BUILD SUCCESSFUL** (`50s`, `0` compiler errors/warnings, `0` lint errors).
-- **Unit Tests (`testDebugUnitTest`):** `40` passed, `0` failed, `0` skipped:
-  - `BaselineEnvironmentTest` (1), `Phase1MigrationParserTest` (1), `TrackerRulesTest` (6), `DotMatrixGlyphsTest` (4), `DoubleTapDetectorTest` (6), `WidgetLayoutPolicyTest` (6), `HomeLayoutPolicyTest` (4), `AppearancePolicyTest` (4), `IncrioMotionTest` (2), `IncrioThemeTokensTest` (6).
-- **Offline Invariant:** Zero `INTERNET` permission, zero added Gradle dependencies.
+- **Gradle:** `./gradlew.bat testDebugUnitTest assembleDebug lintDebug` — **BUILD SUCCESSFUL** (`1m 54s`, `0` compiler errors/warnings, `0` lint errors).
+- **Unit Tests (`testDebugUnitTest`):** `45` passed, `0` failed, `0` skipped:
+  - `BaselineEnvironmentTest` (1), `Phase1MigrationParserTest` (1), `TrackerRulesTest` (6), `DotMatrixGlyphsTest` (4), `DoubleTapDetectorTest` (6), `WidgetLayoutPolicyTest` (8), `HomeLayoutPolicyTest` (4), `AppearancePolicyTest` (4), `IncrioMotionTest` (2), `IncrioThemeTokensTest` (6), `WidgetThemePresetsTest` (3).
+- **Offline Invariant:** Zero `INTERNET` permission, zero added Gradle dependencies, zero Room schema changes.
+
+### 6. Phase 3 — Production Widgets & Configuration Flow
+- Replaced superseded PoC widget files (`IncrioPocWidget`, `IncrioPocWidgetReceiver`, `PocIncrementAction`, `incrio_poc_widget_info.xml`) with production `com.incrio.app.widget.*`:
+  - [IncrioWidget.kt](../app/src/main/java/com/incrio/app/widget/IncrioWidget.kt): `SizeMode.Responsive` with 4 buckets (`96×96`, `190×96`, `190×190`, `310×110`), read-only `provideGlance` (zero orphan DB rows on cancel), per-widget color presets, and Daily mode green completion indicator (`doneAccent`).
+  - [IncrioWidgetReceiver.kt](../app/src/main/java/com/incrio/app/widget/IncrioWidgetReceiver.kt): cleans up only `widget_bindings` on `onDeleted()`, preserving tracker rows and history.
+  - [WidgetIncrementAction.kt](../app/src/main/java/com/incrio/app/widget/WidgetIncrementAction.kt): updates tapped widget and any sibling widgets bound to the same tracker.
+  - [WidgetConfigurationActivity.kt](../app/src/main/java/com/incrio/app/widget/WidgetConfigurationActivity.kt): `APPWIDGET_CONFIGURE` + `reconfigurable` activity defaulting immediately to `RESULT_CANCELED`; supports creating a new tracker or binding an existing one, picking a color preset, toggling label visibility, and live preview.
+  - [WidgetThemePresets.kt](../app/src/main/java/com/incrio/app/widget/WidgetThemePresets.kt): 4 monochromatic presets (`Obsidian`, `Void`, `Paper`, `Slate`) with WCAG AA standard and WCAG AAA increased-contrast variants.
+- Extended `WidgetBindingDao.updateThemeId(...)` and `TrackerRepository` (`allTrackers`, `getBoundWidgetOrNull`, `getWidgetIdsForTracker`, `configureWidget`, `setWidgetTheme`).
+- Added reusable [WidgetThemePicker.kt](../app/src/main/java/com/incrio/app/ui/components/WidgetThemePicker.kt) (`WidgetThemeSwatchRow`) and wired preset switching into [WidgetSettingsScreen.kt](../app/src/main/java/com/incrio/app/ui/screens/WidgetSettingsScreen.kt) and [MainActivity.kt](../app/src/main/java/com/incrio/app/MainActivity.kt).
+- Stopped `MainActivity.refreshPlacedWidgets()` from auto-inserting unconfigured widget rows (`syncPlacedWidgets` removed from resume path).
+- **Fixed:** `SuspiciousIndentation` lint error in `TrackerDetailScreen.kt` (committed in `d76b544`).
+- **Pending manual device verification:** Place 3+ independent widgets (mixed Daily & Frequency, distinct color presets, label on/off), verify cancel leaves zero orphan rows, verify reboot persistence, and verify deleting a widget preserves tracker history.
+- **Note on PoC → production upgrade:** Removing `IncrioPocWidgetReceiver` avoids duplicate entries in the launcher widget picker; any previously placed PoC widgets on device must be re-added after installing this build.
+
+### 7. Flat 2D Launcher Icon
+- Simplified `ic_launcher_background.xml`, `ic_launcher_foreground.xml`, and `ic_launcher_monochrome.xml` from glassy/beveled gradients to a crisp flat 2D mark: matte obsidian `#0E0E10` background, muted slate `#7E8088` leading bars, and crisp `#F5F5F7` `i` bar + dot centered at `0.68` scale (no inner squircle rims, strokes, shadows, or glows).
+- Updated [DESIGN.md](DESIGN.md).
+
+## Prior Milestones
 
 ## What Changed
 

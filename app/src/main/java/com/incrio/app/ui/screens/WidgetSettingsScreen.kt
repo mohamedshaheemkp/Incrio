@@ -56,8 +56,10 @@ import com.incrio.app.ui.components.IncrioGroupedCard
 import com.incrio.app.ui.components.IncrioNavRow
 import com.incrio.app.ui.components.IncrioSegmentedControl
 import com.incrio.app.ui.components.IncrioSwitchRow
+import com.incrio.app.ui.components.WidgetThemeSwatchRow
 import com.incrio.app.ui.theme.Layout
 import com.incrio.app.ui.theme.LocalIncrioColors
+import com.incrio.app.widget.WidgetThemePresets
 
 private enum class PreviewBucket(val shortLabel: String, val widthDp: Int, val heightDp: Int) {
     Small("Small", 96, 96),
@@ -68,8 +70,10 @@ private enum class PreviewBucket(val shortLabel: String, val widthDp: Int, val h
 @Composable
 internal fun WidgetSettingsScreen(
     row: BoundWidgetRow,
+    contrast: Boolean,
     todayLocalDate: String,
     onBack: () -> Unit,
+    onSelectTheme: (String) -> Unit,
     onToggleLabel: () -> Unit,
     onOpenPinHelp: () -> Unit
 ) {
@@ -128,12 +132,28 @@ internal fun WidgetSettingsScreen(
                 ) {
                     WidgetTilePreview(
                         row = row,
+                        contrast = contrast,
                         bucket = previewBucket,
                         isDoneToday = row.mode == CountingMode.DAILY &&
                             !DailyModePolicy.canIncrement(row.mode, row.lastIncrementLocalDate, todayLocalDate)
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(Layout.Space.lg))
+
+            Text(
+                text = "COLOR PRESET",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textTertiary,
+                modifier = Modifier.padding(start = Layout.Space.xs)
+            )
+            Spacer(modifier = Modifier.height(Layout.Space.xs))
+            WidgetThemeSwatchRow(
+                selectedThemeId = row.themeId,
+                contrast = contrast,
+                onSelectTheme = onSelectTheme
+            )
 
             Spacer(modifier = Modifier.height(Layout.Space.lg))
 
@@ -191,10 +211,11 @@ internal fun WidgetSettingsScreen(
 @Composable
 private fun WidgetTilePreview(
     row: BoundWidgetRow,
+    contrast: Boolean,
     bucket: PreviewBucket,
     isDoneToday: Boolean
 ) {
-    val colors = LocalIncrioColors.current
+    val presetPalette = WidgetThemePresets.resolve(row.themeId, contrast)
     val reducedMotion = com.incrio.app.ui.theme.IncrioMotion.rememberReducedMotion()
     val padding = if (bucket == PreviewBucket.Large) Layout.Widget.squarePadding else Layout.Widget.compactPadding
     val showName = row.showLabel && bucket != PreviewBucket.Small
@@ -209,9 +230,9 @@ private fun WidgetTilePreview(
                 )
             )
             .size(width = bucket.widthDp.dp, height = bucket.heightDp.dp),
-        color = colors.widgetSurface,
+        color = presetPalette.surface,
         shape = RoundedCornerShape(Layout.Widget.fallbackRadius),
-        border = BorderStroke(Layout.Stroke.hairline, colors.widgetBorder)
+        border = BorderStroke(Layout.Stroke.hairline, presetPalette.border)
     ) {
         Column(
             modifier = Modifier
@@ -224,7 +245,7 @@ private fun WidgetTilePreview(
                 Text(
                     text = row.trackerName.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.widgetLabel,
+                    color = presetPalette.label,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
@@ -235,7 +256,7 @@ private fun WidgetTilePreview(
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 IncrioDotMatrixCounter(
                     count = row.count,
-                    dotColor = colors.widgetCount,
+                    dotColor = presetPalette.count,
                     maxHeight = if (bucket == PreviewBucket.Large) 52.dp else 36.dp,
                     minPitch = 3.dp,
                     contentAlignment = Alignment.Center
@@ -252,7 +273,7 @@ private fun WidgetTilePreview(
                         Icon(
                             painter = painterResource(id = R.drawable.ic_check),
                             contentDescription = null,
-                            tint = colors.statusDone,
+                            tint = presetPalette.doneAccent,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(Layout.Space.xxs))
@@ -264,7 +285,7 @@ private fun WidgetTilePreview(
                             else -> "FREQUENCY"
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isDoneToday) colors.statusDone else colors.widgetLabel,
+                        color = if (isDoneToday) presetPalette.doneAccent else presetPalette.label,
                         maxLines = 1
                     )
                 }

@@ -1,14 +1,16 @@
 # Progress Log — Incrio
 
-- **Current State:** **Phase 3 — Widget Feature Complete** implemented (`0.2.1`, `main`, base commit `d76b544`)  
-- **On Device (`10AG25395N001RN`):** Prior `0.2.1` build (`IncrioPocWidgetReceiver`) still installed — reinstall and re-add widgets when ready to test Phase 3 on device.
+- **Current State:** **Phases 0–5 Code Complete** (`0.2.1`, `main`, base commit `97d3a08`) — ready for final on-device verification & GitHub Release.
+- **On Device (`adb devices`):** No device currently attached; `connectedIsolatedTestAndroidTest` & final physical-device smoke checklist pending once connected.
 
 ## Latest Verification
 
-- **Gradle:** `./gradlew.bat testDebugUnitTest assembleDebug lintDebug` — **BUILD SUCCESSFUL** (`1m 54s`, `0` compiler errors/warnings, `0` lint errors).
-- **Unit Tests (`testDebugUnitTest`):** `45` passed, `0` failed, `0` skipped:
-  - `BaselineEnvironmentTest` (1), `Phase1MigrationParserTest` (1), `TrackerRulesTest` (6), `DotMatrixGlyphsTest` (4), `DoubleTapDetectorTest` (6), `WidgetLayoutPolicyTest` (8), `HomeLayoutPolicyTest` (4), `AppearancePolicyTest` (4), `IncrioMotionTest` (2), `IncrioThemeTokensTest` (6), `WidgetThemePresetsTest` (3).
-- **Offline Invariant:** Zero `INTERNET` permission, zero added Gradle dependencies, zero Room schema changes.
+- **Gradle:** `.\gradlew.bat testDebugUnitTest compileIsolatedTestAndroidTestKotlin assembleDebug lintDebug assembleRelease` — **BUILD SUCCESSFUL** (`1m 49s`, `0` compiler errors, `0` lint errors, `lintVitalRelease` passed).
+- **Unit Tests (`testDebugUnitTest`):** `48` passed, `0` failed, `0` skipped:
+  - `BaselineEnvironmentTest` (1), `Phase1MigrationParserTest` (1), `TrackerRulesTest` (6), `TrackerValidationTest` (2), `DotMatrixGlyphsTest` (4), `DoubleTapDetectorTest` (6), `WidgetLayoutPolicyTest` (8), `HomeLayoutPolicyTest` (5), `AppearancePolicyTest` (4), `IncrioMotionTest` (2), `IncrioThemeTokensTest` (6), `WidgetThemePresetsTest` (3).
+- **Release APK (`app-release.apk`, R8 + resource shrinking + v2 signed):** `2,627,320` bytes (`~2.51 MB`).
+- **Debug APK (`app-debug.apk`):** `13,352,449` bytes (`~12.73 MB`).
+- **Offline Invariant:** Zero `android.permission.INTERNET` in merged release manifest, zero added Gradle dependencies, zero Room schema changes.
 
 ### 6. Phase 3 — Production Widgets & Configuration Flow
 - Replaced superseded PoC widget files (`IncrioPocWidget`, `IncrioPocWidgetReceiver`, `PocIncrementAction`, `incrio_poc_widget_info.xml`) with production `com.incrio.app.widget.*`:
@@ -27,6 +29,21 @@
 ### 7. Flat 2D Launcher Icon
 - Simplified `ic_launcher_background.xml`, `ic_launcher_foreground.xml`, and `ic_launcher_monochrome.xml` from glassy/beveled gradients to a crisp flat 2D mark: matte obsidian `#0E0E10` background, muted slate `#7E8088` leading bars, and crisp `#F5F5F7` `i` bar + dot centered at `0.68` scale (no inner squircle rims, strokes, shadows, or glows).
 - Updated [DESIGN.md](DESIGN.md).
+
+### 8. Phase 4 & Phase 5 — Full FR-1–FR-11 App Flows & Hardening
+- Added pure [TrackerValidation.kt](../app/src/main/java/com/incrio/app/domain/TrackerValidation.kt) (`MAX_NAME_LENGTH = 16`, `MAX_COUNT = 999_999_999`, `validateName`, `parseManualCount`) shared across Create, Edit, and Widget Configuration.
+- Extended [TrackerRepository.kt](../app/src/main/java/com/incrio/app/data/TrackerRepository.kt) with `createTracker(...)` and `deleteTracker(...)` (cascades bindings & history and clears cached widget flows/tap timestamps).
+- Updated [HomeLayoutPolicy.kt](../app/src/main/java/com/incrio/app/ui/screens/HomeLayoutPolicy.kt) (`IncrioDestination.TrackerDetail(trackerId, appWidgetId)`), [TrackersHomeScreen.kt](../app/src/main/java/com/incrio/app/ui/screens/TrackersHomeScreen.kt) (`UNPINNED` section + `CreateTrackerDialog` + merged TalkBack `contentDescription` on summary cards), [TrackerDetailScreen.kt](../app/src/main/java/com/incrio/app/ui/screens/TrackerDetailScreen.kt) (manual count field in `EditTrackerDialog`, `Delete tracker` menu item + confirmation dialog, `Pin to home screen` row when unpinned), [WidgetConfigurationActivity.kt](../app/src/main/java/com/incrio/app/widget/WidgetConfigurationActivity.kt) (aligned 16-char name limit), and [MainActivity.kt](../app/src/main/java/com/incrio/app/MainActivity.kt).
+- Added [TrackerValidationTest.kt](../app/src/test/java/com/incrio/app/domain/TrackerValidationTest.kt), expanded [HomeLayoutPolicyTest.kt](../app/src/test/java/com/incrio/app/ui/screens/HomeLayoutPolicyTest.kt), and added `phase3And4_configureThemeCreateManualEditAndDeleteTracker()` to [IncrioRoomIntegrationTest.kt](../app/src/androidTest/java/com/incrio/app/data/IncrioRoomIntegrationTest.kt).
+
+### Final Fresh-Install Smoke Checklist (Pending Device)
+- [ ] Uninstall any debug-signed build once, then install `app-release.apk` (`~2.51 MB`).
+- [ ] Verify flat 2D launcher icon (and Android 13+ themed icon if enabled).
+- [ ] Create standalone tracker, increment, manual edit count, undo, reset, and delete tracker.
+- [ ] Place 3+ independent widgets (Daily & Frequency, distinct color presets, label on/off); confirm canceling config leaves zero orphan rows.
+- [ ] Remove one widget and verify its tracker appears under `UNPINNED` with history preserved.
+- [ ] Reboot device and verify all widgets, counts, presets, and modes persist.
+- [ ] Run `.\gradlew.bat connectedIsolatedTestAndroidTest` when phone is attached via USB.
 
 ## Prior Milestones
 

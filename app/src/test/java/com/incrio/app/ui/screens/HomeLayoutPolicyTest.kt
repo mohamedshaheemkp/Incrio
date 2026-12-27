@@ -37,4 +37,14 @@ class HomeLayoutPolicyTest {
         val spec = HomeLayoutPolicy.computeGridSpec(availableWidth = 960.dp, fontScale = 2.0f)
         assertEquals(1, spec.columns)
     }
+
+    @Test
+    fun navigationDepth_supportsPinnedAndUnpinnedTrackerDetails() {
+        assertEquals(0, IncrioDestination.Home.depth)
+        assertEquals(1, IncrioDestination.TrackerDetail(trackerId = 7L, appWidgetId = null).depth)
+        assertEquals(1, IncrioDestination.TrackerDetail(trackerId = 7L, appWidgetId = 42).depth)
+        assertEquals(2, IncrioDestination.WidgetSettings(appWidgetId = 42).depth)
+        assertEquals(2, IncrioDestination.PinHelp(pinSupported = true).depth)
+        assertEquals(1, IncrioDestination.AppearanceSettings.depth)
+    }
 }

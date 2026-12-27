@@ -75,6 +75,7 @@ import com.incrio.app.data.prefs.AppPreferencesStore
 import com.incrio.app.domain.CountingMode
 import com.incrio.app.domain.DailyModePolicy
 import com.incrio.app.domain.TrackerRules
+import com.incrio.app.domain.TrackerValidation
 import com.incrio.app.ui.components.IncrioCircleIconButton
 import com.incrio.app.ui.components.IncrioDotMatrixCounter
 import com.incrio.app.ui.components.IncrioGroupDivider
@@ -429,10 +430,10 @@ private fun WidgetConfigScreen(
                     Column(modifier = Modifier.padding(Layout.Space.lg)) {
                         IncrioTextField(
                             value = newName,
-                            onValueChange = { if (it.length <= 28) newName = it },
+                            onValueChange = { newName = it.take(TrackerValidation.MAX_NAME_LENGTH) },
                             label = "Name",
                             enabled = !isSaving,
-                            supportingText = "Defaults to ${TrackerRules.DEFAULT_TRACKER_NAME} if left blank.",
+                            supportingText = "Up to ${TrackerValidation.MAX_NAME_LENGTH} characters. Defaults to ${TrackerRules.DEFAULT_TRACKER_NAME}.",
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
                         )
                         Spacer(modifier = Modifier.height(Layout.Space.md))

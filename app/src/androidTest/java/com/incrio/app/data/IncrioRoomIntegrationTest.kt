@@ -191,4 +191,68 @@ class IncrioRoomIntegrationTest {
             database.activityEventDao().observeRecentForTracker(persisted44.trackerId).first().size
         )
     }
+
+    @Test
+    fun phase3And4_configureThemeCreateManualEditAndDeleteTracker() = runBlocking {
+        val prefsStore = AppPreferencesStore.getInstance(isolatedContext)
+        val repo = TrackerRepository(isolatedContext, database, prefsStore)
+        val zone = ZoneId.of("UTC")
+        val day1Ms = 1_797_292_800_000L
+
+        // Invalid widget ID leaves zero orphan rows.
+        assertNull(
+            repo.configureWidget(
+                appWidgetId = 0,
+                existingTrackerId = null,
+                newTrackerName = "Ghost",
+                newTrackerMode = CountingMode.FREQUENCY,
+                themeId = "paper_ink",
+                showLabel = true
+            )
+        )
+        assertTrue(repo.allTrackers.first().isEmpty())
+
+        // Configure widget 201 with new tracker + Paper preset.
+        val configured = repo.configureWidget(
+            appWidgetId = 201,
+            existingTrackerId = null,
+            newTrackerName = "Reading",
+            newTrackerMode = CountingMode.DAILY,
+            themeId = "paper_ink",
+            showLabel = false,
+            nowEpochMs = day1Ms
+        )
+        assertNotNull(configured)
+        assertEquals("Reading", configured?.trackerName)
+        assertEquals("paper_ink", configured?.themeId)
+        assertFalse(configured?.showLabel ?: true)
+
+        // Update theme preset independently.
+        val rethemed = repo.setWidgetTheme(201, "slate_mist")
+        assertEquals("slate_mist", rethemed?.themeId)
+        assertEquals("slate_mist", repo.getBoundWidgetOrNull(201)?.themeId)
+
+        // Unknown theme falls back to default preset.
+        val fallback = repo.setWidgetTheme(201, "nonexistent")
+        assertEquals("obsidian_chalk", fallback?.themeId)
+
+        // Standalone tracker creation + manual edit logged in history.
+        val standaloneId = repo.createTracker("Walk", CountingMode.FREQUENCY, nowEpochMs = day1Ms)
+        val edited = repo.manualEdit(standaloneId, 12, nowEpochMs = day1Ms, zoneId = zone)
+        assertTrue(edited.applied)
+        assertEquals(12, database.trackerDao().getById(standaloneId)?.count)
+        val walkEvents = repo.observeRecentEvents(standaloneId).first()
+        assertEquals(1, walkEvents.size)
+        assertEquals(EventType.MANUAL_EDIT, walkEvents.first().type)
+        assertEquals(12, walkEvents.first().valueAfter)
+
+        // Deleting a bound tracker cascades its binding and history and reports affected widget IDs.
+        val readingId = configured!!.trackerId
+        val deleted = repo.deleteTracker(readingId)
+        assertTrue(deleted.applied)
+        assertEquals(listOf(201), deleted.affectedWidgetIds)
+        assertNull(repo.getBoundWidgetOrNull(201))
+        assertNull(database.trackerDao().getById(readingId))
+        assertTrue(repo.observeRecentEvents(readingId).first().isEmpty())
+    }
 }

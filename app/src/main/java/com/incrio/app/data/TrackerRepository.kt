@@ -454,6 +454,44 @@ class TrackerRepository internal constructor(
         return result ?: TrackerMutationResult(applied = false, affectedWidgetIds = emptyList())
     }
 
+    suspend fun createTracker(
+        name: String,
+        mode: CountingMode,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): Long {
+        ensureReady()
+        val sanitized = TrackerRules.sanitizeName(name)
+        return database.withTransaction {
+            trackerDao.insert(
+                TrackerEntity(
+                    name = sanitized,
+                    mode = mode,
+                    count = 0,
+                    lastIncrementLocalDate = null,
+                    createdAtEpochMs = nowEpochMs,
+                    updatedAtEpochMs = nowEpochMs,
+                    sortOrder = trackerDao.nextSortOrder()
+                )
+            )
+        }
+    }
+
+    suspend fun deleteTracker(trackerId: Long): TrackerMutationResult {
+        ensureReady()
+        return database.withTransaction {
+            val tracker = trackerDao.getById(trackerId)
+                ?: return@withTransaction TrackerMutationResult(applied = false, affectedWidgetIds = emptyList())
+            val widgetIds = bindingDao.getWidgetIdsForTracker(tracker.id)
+            widgetIds.forEach { wid ->
+                lastTapElapsedMs.remove(wid)
+                widgetFlows.remove(wid)
+            }
+            // ForeignKey.CASCADE removes linked widget_bindings and activity_events.
+            trackerDao.deleteById(tracker.id)
+            TrackerMutationResult(applied = true, affectedWidgetIds = widgetIds)
+        }
+    }
+
     suspend fun renameTracker(trackerId: Long, newName: String): TrackerMutationResult {
         ensureReady()
         val sanitized = TrackerRules.sanitizeName(newName)

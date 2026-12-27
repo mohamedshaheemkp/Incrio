@@ -11,7 +11,7 @@ internal sealed interface IncrioDestination {
         override val depth: Int = 0
     }
 
-    data class TrackerDetail(val appWidgetId: Int) : IncrioDestination {
+    data class TrackerDetail(val trackerId: Long, val appWidgetId: Int? = null) : IncrioDestination {
         override val depth: Int = 1
     }
 

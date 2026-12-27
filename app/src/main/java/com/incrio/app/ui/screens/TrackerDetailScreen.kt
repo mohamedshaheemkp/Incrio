@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,9 +57,11 @@ import androidx.compose.ui.unit.dp
 import com.incrio.app.R
 import com.incrio.app.data.local.ActivityEventEntity
 import com.incrio.app.data.local.BoundWidgetRow
+import com.incrio.app.data.local.TrackerEntity
 import com.incrio.app.domain.CountingMode
 import com.incrio.app.domain.DailyModePolicy
 import com.incrio.app.domain.EventType
+import com.incrio.app.domain.TrackerValidation
 import com.incrio.app.ui.components.IncrioCard
 import com.incrio.app.ui.components.IncrioCircleIconButton
 import com.incrio.app.ui.components.IncrioConfirmDialog
@@ -82,7 +86,8 @@ import java.util.Date
 
 @Composable
 internal fun TrackerDetailScreen(
-    row: BoundWidgetRow,
+    tracker: TrackerEntity,
+    boundWidget: BoundWidgetRow?,
     recentEvents: List<ActivityEventEntity>,
     todayLocalDate: String,
     onBack: () -> Unit,
@@ -90,19 +95,22 @@ internal fun TrackerDetailScreen(
     onUndo: () -> Unit,
     onReset: () -> Unit,
     onChangeMode: (CountingMode) -> Unit,
-    onSaveEdit: suspend (String, CountingMode) -> String?,
-    onOpenWidgetSettings: () -> Unit
+    onSaveEdit: suspend (String, CountingMode, Int) -> String?,
+    onDeleteTracker: () -> Unit,
+    onOpenWidgetSettings: (() -> Unit)?,
+    onPinWidget: () -> Unit
 ) {
     val colors = LocalIncrioColors.current
     val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues()
-    val isDoneToday = row.mode == CountingMode.DAILY &&
-        !DailyModePolicy.canIncrement(row.mode, row.lastIncrementLocalDate, todayLocalDate)
+    val isDoneToday = tracker.mode == CountingMode.DAILY &&
+        !DailyModePolicy.canIncrement(tracker.mode, tracker.lastIncrementLocalDate, todayLocalDate)
     val canIncrement = !isDoneToday
-    val canReset = row.count > 0 || row.lastIncrementLocalDate != null
+    val canReset = tracker.count > 0 || tracker.lastIncrementLocalDate != null
 
     var menuExpanded by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -133,7 +141,7 @@ internal fun TrackerDetailScreen(
                     onClick = onBack
                 )
                 Text(
-                    text = row.trackerName,
+                    text = tracker.name,
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.textPrimary,
                     maxLines = 1,
@@ -145,7 +153,7 @@ internal fun TrackerDetailScreen(
                 Box {
                     IncrioCircleIconButton(
                         iconRes = R.drawable.ic_more_vert,
-                        contentDescription = "More actions for ${row.trackerName}",
+                        contentDescription = "More actions for ${tracker.name}",
                         onClick = { menuExpanded = true }
                     )
                     DropdownMenu(
@@ -187,6 +195,20 @@ internal fun TrackerDetailScreen(
                                 showResetDialog = true
                             }
                         )
+                        DropdownMenuItem(
+                            text = { Text("Delete tracker", color = colors.statusError) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_close),
+                                    contentDescription = null,
+                                    tint = colors.statusError
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                showDeleteDialog = true
+                            }
+                        )
                     }
                 }
             }
@@ -198,8 +220,8 @@ internal fun TrackerDetailScreen(
             val tapFlash = remember { Animatable(0f) }
             val isDark = colors.surfaceCanvas.luminance() < 0.25f
 
-            LaunchedEffect(row.count) {
-                if (!reducedMotion && row.count > 0) {
+            LaunchedEffect(tracker.count) {
+                if (!reducedMotion && tracker.count > 0) {
                     tapFlash.snapTo(1f)
                     tapFlash.animateTo(0f, tween(520, easing = IncrioMotion.emphasizedDecel))
                 }
@@ -219,7 +241,7 @@ internal fun TrackerDetailScreen(
                     IncrioStatusBadge(
                         label = when {
                             isDoneToday -> "Done today"
-                            row.mode == CountingMode.DAILY -> "Daily · Ready"
+                            tracker.mode == CountingMode.DAILY -> "Daily · Ready"
                             else -> "Frequency"
                         },
                         done = isDoneToday
@@ -244,7 +266,7 @@ internal fun TrackerDetailScreen(
                     ) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             IncrioDotMatrixCounter(
-                                count = row.count,
+                                count = tracker.count,
                                 dotColor = colors.textPrimary,
                                 maxHeight = 76.dp,
                                 minPitch = 4.dp,
@@ -257,7 +279,7 @@ internal fun TrackerDetailScreen(
                     Spacer(modifier = Modifier.height(Layout.Space.xs))
 
                     Text(
-                        text = if (row.mode == CountingMode.DAILY) "DAYS COMPLETED" else "TIMES LOGGED",
+                        text = if (tracker.mode == CountingMode.DAILY) "DAYS COMPLETED" else "TIMES LOGGED",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                         color = colors.textTertiary
                     )
@@ -277,7 +299,7 @@ internal fun TrackerDetailScreen(
                         IncrioSecondaryButton(
                             text = "Undo",
                             leadingIconRes = R.drawable.ic_undo,
-                            enabled = row.count > 0,
+                            enabled = tracker.count > 0,
                             onClick = onUndo
                         )
                     }
@@ -291,22 +313,31 @@ internal fun TrackerDetailScreen(
                     CountingMode.DAILY to "Daily",
                     CountingMode.FREQUENCY to "Frequency"
                 ),
-                selected = row.mode,
+                selected = tracker.mode,
                 onSelect = onChangeMode
             )
 
             Spacer(modifier = Modifier.height(Layout.Space.md))
 
             IncrioGroupedCard(modifier = Modifier.fillMaxWidth()) {
-                IncrioNavRow(
-                    label = "Widget appearance",
-                    value = if (row.showLabel) "Label on" else "Label off",
-                    iconRes = R.drawable.ic_widgets,
-                    onClick = onOpenWidgetSettings
-                )
+                if (boundWidget != null && onOpenWidgetSettings != null) {
+                    IncrioNavRow(
+                        label = "Widget appearance",
+                        value = if (boundWidget.showLabel) "Label on" else "Label off",
+                        iconRes = R.drawable.ic_widgets,
+                        onClick = onOpenWidgetSettings
+                    )
+                } else {
+                    IncrioNavRow(
+                        label = "Pin to home screen",
+                        value = "No widget",
+                        iconRes = R.drawable.ic_widgets,
+                        onClick = onPinWidget
+                    )
+                }
                 IncrioGroupDivider(startInset = 52.dp)
                 IncrioNavRow(
-                    label = "Rename & mode",
+                    label = "Edit name, mode & count",
                     iconRes = R.drawable.ic_edit,
                     onClick = { showEditDialog = true }
                 )
@@ -349,7 +380,7 @@ internal fun TrackerDetailScreen(
 
     if (showEditDialog) {
         EditTrackerDialog(
-            row = row,
+            tracker = tracker,
             onDismiss = { showEditDialog = false },
             onSave = onSaveEdit,
             onSaved = { showEditDialog = false }
@@ -359,13 +390,31 @@ internal fun TrackerDetailScreen(
     if (showResetDialog) {
         IncrioConfirmDialog(
             onDismissRequest = { showResetDialog = false },
-            title = "Reset ${row.trackerName}?",
-            message = "The count returns to zero. Your tracker stays on your home screen.",
+            title = "Reset ${tracker.name}?",
+            message = "The count returns to zero. Your tracker stays intact.",
             confirmText = "Reset",
             destructiveConfirm = true,
             onConfirm = {
                 showResetDialog = false
                 onReset()
+            }
+        )
+    }
+
+    if (showDeleteDialog) {
+        IncrioConfirmDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = "Delete ${tracker.name}?",
+            message = if (boundWidget != null) {
+                "Deletes this tracker, its history, and its widget link."
+            } else {
+                "Deletes this tracker and its history permanently."
+            },
+            confirmText = "Delete",
+            destructiveConfirm = true,
+            onConfirm = {
+                showDeleteDialog = false
+                onDeleteTracker()
             }
         )
     }
@@ -378,19 +427,22 @@ private fun formatEventTime(epochMs: Long): String {
 
 @Composable
 private fun EditTrackerDialog(
-    row: BoundWidgetRow,
+    tracker: TrackerEntity,
     onDismiss: () -> Unit,
-    onSave: suspend (String, CountingMode) -> String?,
+    onSave: suspend (String, CountingMode, Int) -> String?,
     onSaved: () -> Unit
 ) {
     val colors = LocalIncrioColors.current
     val scope = rememberCoroutineScope()
     val nameFocusRequester = remember { FocusRequester() }
-    var draftName by remember(row.trackerId) { mutableStateOf(row.trackerName.take(16)) }
-    var draftMode by remember(row.trackerId) { mutableStateOf(row.mode) }
-    var nameError by remember(row.trackerId) { mutableStateOf<String?>(null) }
-    var saveError by remember(row.trackerId) { mutableStateOf<String?>(null) }
-    var saving by remember(row.trackerId) { mutableStateOf(false) }
+    val countFocusRequester = remember { FocusRequester() }
+    var draftName by remember(tracker.id) { mutableStateOf(tracker.name.take(TrackerValidation.MAX_NAME_LENGTH)) }
+    var draftCountText by remember(tracker.id) { mutableStateOf(tracker.count.toString()) }
+    var draftMode by remember(tracker.id) { mutableStateOf(tracker.mode) }
+    var nameError by remember(tracker.id) { mutableStateOf<String?>(null) }
+    var countError by remember(tracker.id) { mutableStateOf<String?>(null) }
+    var saveError by remember(tracker.id) { mutableStateOf<String?>(null) }
+    var saving by remember(tracker.id) { mutableStateOf(false) }
 
     IncrioDialog(
         onDismissRequest = { if (!saving) onDismiss() },
@@ -398,21 +450,22 @@ private fun EditTrackerDialog(
         confirmText = if (saveError != null) "Try again" else "Save",
         confirmEnabled = !saving,
         onConfirm = {
-            val trimmed = draftName.trim()
-            if (trimmed.isEmpty()) {
-                nameError = "Enter a tracker name."
+            val validationError = TrackerValidation.validateName(draftName)
+            if (validationError != null) {
+                nameError = validationError
                 nameFocusRequester.requestFocus()
                 return@IncrioDialog
             }
-            if (trimmed.length > 16) {
-                nameError = "Use up to 16 characters."
-                nameFocusRequester.requestFocus()
+            val parsedCount = TrackerValidation.parseManualCount(draftCountText)
+            if (parsedCount.isFailure) {
+                countError = parsedCount.exceptionOrNull()?.message ?: "Enter a valid number."
+                countFocusRequester.requestFocus()
                 return@IncrioDialog
             }
             saveError = null
             saving = true
             scope.launch {
-                val err = onSave(trimmed, draftMode)
+                val err = onSave(draftName.trim(), draftMode, parsedCount.getOrThrow())
                 saving = false
                 if (err != null) saveError = err else onSaved()
             }
@@ -421,15 +474,32 @@ private fun EditTrackerDialog(
         IncrioTextField(
             value = draftName,
             onValueChange = {
-                draftName = it.take(16)
+                draftName = it.take(TrackerValidation.MAX_NAME_LENGTH)
                 nameError = null
                 saveError = null
             },
             label = "Name",
-            supportingText = nameError ?: "Up to 16 characters. Also used as the widget label.",
+            supportingText = nameError ?: "Up to ${TrackerValidation.MAX_NAME_LENGTH} characters. Also used as the widget label.",
             isError = nameError != null,
             enabled = !saving,
             fieldModifier = Modifier.focusRequester(nameFocusRequester)
+        )
+
+        Spacer(modifier = Modifier.height(Layout.Space.md))
+
+        IncrioTextField(
+            value = draftCountText,
+            onValueChange = { next ->
+                draftCountText = next.filter { it.isDigit() }.take(9)
+                countError = null
+                saveError = null
+            },
+            label = "Count",
+            supportingText = countError ?: "Manual edits are logged in activity history.",
+            isError = countError != null,
+            enabled = !saving,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            fieldModifier = Modifier.focusRequester(countFocusRequester)
         )
 
         Spacer(modifier = Modifier.height(Layout.Space.md))

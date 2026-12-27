@@ -17,8 +17,8 @@ flowchart LR
 | **Phase 1** | Double-tap & dot-matrix PoC | Multi-widget isolation, 13/14 manual checks, lifecycle hardened, latency profiled | **Done** |
 | **Phase 2** | Minimal Room & domain core | Unused deps pruned; Room + migration + pure domain & androidTest pass; R8 metrics logged | **Done** |
 | **Phase 3** | Multi-widget & config | `APPWIDGET_CONFIGURE`, Daily mode UI state, color presets, reboot persistence | **Code done (device verify pending)** |
-| **Phase 4** | Compose companion app | All `FR-1`–`FR-11` usable offline; app edits sync to affected widgets | Pending |
-| **Phase 5** | Testing & release build | Unit + instrumented tests pass; R8 release APK verified; smoke checklist 100% | Pending |
+| **Phase 4** | Compose companion app | All `FR-1`–`FR-11` usable offline; app edits sync to affected widgets | **Done** |
+| **Phase 5** | Testing & release build | Unit + instrumented tests pass; R8 release APK verified; smoke checklist 100% | **Code done (device verify pending)** |
 
 ---
 

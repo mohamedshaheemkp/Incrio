@@ -56,6 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.incrio.app.data.TrackerRepository
 import com.incrio.app.data.local.BoundWidgetRow
+import com.incrio.app.data.local.TrackerEntity
 import com.incrio.app.data.prefs.AppPreferences
 import com.incrio.app.data.prefs.AppPreferencesStore
 import com.incrio.app.data.prefs.ContrastPreference
@@ -111,6 +112,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val boundWidgets by repository.boundWidgets.collectAsState(initial = emptyList())
+            val allTrackers by repository.allTrackers.collectAsState(initial = emptyList())
             val prefs by prefsStore.preferences.collectAsState(initial = initialPrefs)
             val currentSystemDark = isSystemInDarkTheme()
             val currentSystemContrast = isSystemIncreasedContrast()
@@ -144,7 +146,8 @@ class MainActivity : ComponentActivity() {
                     systemDark = currentSystemDark,
                     systemContrast = currentSystemContrast,
                     resolvedAppearance = resolvedAppearance,
-                    boundWidgets = boundWidgets
+                    boundWidgets = boundWidgets,
+                    allTrackers = allTrackers
                 )
             }
         }
@@ -168,7 +171,8 @@ private fun IncrioAppRoot(
     systemDark: Boolean,
     systemContrast: Boolean,
     resolvedAppearance: ResolvedAppearance,
-    boundWidgets: List<BoundWidgetRow>
+    boundWidgets: List<BoundWidgetRow>,
+    allTrackers: List<TrackerEntity>
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -317,6 +321,10 @@ private fun IncrioAppRoot(
         val byId = boundWidgets.associateBy { it.appWidgetId }
         glanceIdsByWidgetId.keys.sorted().mapNotNull { byId[it] }
     }
+    val unpinnedTrackers = remember(allTrackers, activeWidgets) {
+        val activeTrackerIds = activeWidgets.map { it.trackerId }.toSet()
+        allTrackers.filter { it.id !in activeTrackerIds }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -352,10 +360,20 @@ private fun IncrioAppRoot(
                 IncrioDestination.Home -> {
                     TrackersHomeScreen(
                         activeWidgets = activeWidgets,
+                        unpinnedTrackers = unpinnedTrackers,
                         hasLoadedWidgets = hasLoadedWidgets,
                         todayLocalDate = todayLocalDate,
-                        onOpenTracker = { appWidgetId ->
-                            pushDestination(IncrioDestination.TrackerDetail(appWidgetId))
+                        onOpenTracker = { trackerId, appWidgetId ->
+                            pushDestination(IncrioDestination.TrackerDetail(trackerId, appWidgetId))
+                        },
+                        onCreateTracker = { name, mode ->
+                            try {
+                                repository.createTracker(name, mode)
+                                showFeedback("Created $name.")
+                                null
+                            } catch (_: Exception) {
+                                "Couldn’t create tracker. Try again."
+                            }
                         },
                         onPinNewWidget = ::requestPinWidget,
                         onSync = {
@@ -375,60 +393,82 @@ private fun IncrioAppRoot(
                 }
 
                 is IncrioDestination.TrackerDetail -> {
-                    val targetRow = activeWidgets.firstOrNull { it.appWidgetId == destination.appWidgetId }
-                    if (targetRow == null) {
-                        LaunchedEffect(destination.appWidgetId) { popDestination() }
+                    val tracker = allTrackers.firstOrNull { it.id == destination.trackerId }
+                    val boundWidget = destination.appWidgetId?.let { wid ->
+                        activeWidgets.firstOrNull { it.appWidgetId == wid }
+                    } ?: activeWidgets.firstOrNull { it.trackerId == destination.trackerId }
+
+                    if (tracker == null) {
+                        LaunchedEffect(destination.trackerId) { popDestination() }
                     } else {
-                        val events by remember(targetRow.trackerId) {
-                            repository.observeRecentEvents(targetRow.trackerId, limit = 15)
+                        val events by remember(tracker.id) {
+                            repository.observeRecentEvents(tracker.id, limit = 15)
                         }.collectAsState(initial = emptyList())
 
                         TrackerDetailScreen(
-                            row = targetRow,
+                            tracker = tracker,
+                            boundWidget = boundWidget,
                             recentEvents = events,
                             todayLocalDate = todayLocalDate,
                             onBack = ::popDestination,
                             onIncrement = {
                                 scope.launch {
-                                    val result = repository.incrementTracker(targetRow.trackerId)
+                                    val result = repository.incrementTracker(tracker.id)
                                     if (result.applied) updateAffectedWidgets(result.affectedWidgetIds)
                                 }
                             },
                             onUndo = {
                                 scope.launch {
-                                    val result = repository.undo(targetRow.trackerId)
+                                    val result = repository.undo(tracker.id)
                                     if (result.applied) updateAffectedWidgets(result.affectedWidgetIds)
                                 }
                             },
                             onReset = {
                                 scope.launch {
-                                    val result = repository.reset(targetRow.trackerId)
+                                    val result = repository.reset(tracker.id)
                                     if (result.applied) {
                                         updateAffectedWidgets(result.affectedWidgetIds)
-                                        showFeedback("${targetRow.trackerName} reset.")
+                                        showFeedback("${tracker.name} reset.")
                                     }
                                 }
                             },
                             onChangeMode = { mode ->
                                 scope.launch {
-                                    val result = repository.setMode(targetRow.trackerId, mode)
+                                    val result = repository.setMode(tracker.id, mode)
                                     if (result.applied) updateAffectedWidgets(result.affectedWidgetIds)
                                 }
                             },
-                            onSaveEdit = { newName, newMode ->
+                            onSaveEdit = { newName, newMode, newCount ->
                                 try {
-                                    val renamed = repository.renameTracker(targetRow.trackerId, newName)
-                                    val modeChanged = repository.setMode(targetRow.trackerId, newMode)
-                                    updateAffectedWidgets((renamed.affectedWidgetIds + modeChanged.affectedWidgetIds).distinct())
+                                    val renamed = repository.renameTracker(tracker.id, newName)
+                                    val modeChanged = repository.setMode(tracker.id, newMode)
+                                    val countEdited = repository.manualEdit(tracker.id, newCount)
+                                    val affected = (
+                                        renamed.affectedWidgetIds +
+                                            modeChanged.affectedWidgetIds +
+                                            countEdited.affectedWidgetIds
+                                        ).distinct()
+                                    updateAffectedWidgets(affected)
                                     showFeedback("Saved.")
                                     null
                                 } catch (_: Exception) {
                                     "Couldn’t save changes. Try again."
                                 }
                             },
-                            onOpenWidgetSettings = {
-                                pushDestination(IncrioDestination.WidgetSettings(targetRow.appWidgetId))
-                            }
+                            onDeleteTracker = {
+                                scope.launch {
+                                    val deleted = repository.deleteTracker(tracker.id)
+                                    if (deleted.applied) {
+                                        updateAffectedWidgets(deleted.affectedWidgetIds)
+                                        showFeedback("${tracker.name} deleted.")
+                                        popDestination()
+                                    }
+                                }
+                            },
+                            onOpenWidgetSettings = boundWidget?.let { widget ->
+                                { pushDestination(IncrioDestination.WidgetSettings(widget.appWidgetId)) }
+                            },
+                            onPinWidget = ::requestPinWidget
                         )
                     }
                 }

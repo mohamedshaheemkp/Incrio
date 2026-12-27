@@ -14,8 +14,8 @@ import com.incrio.app.data.TrackerRepository
 import com.incrio.app.data.local.IncrioDatabase
 import com.incrio.app.data.prefs.AppPreferencesStore
 import com.incrio.app.domain.CountingMode
-import com.incrio.app.poc.DotMatrixRenderer
-import com.incrio.app.poc.WidgetLayoutPolicy
+import com.incrio.app.widget.DotMatrixRenderer
+import com.incrio.app.widget.WidgetLayoutPolicy
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

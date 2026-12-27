@@ -57,6 +57,7 @@ internal fun IncrioButton(
     style: IncrioButtonStyle = IncrioButtonStyle.Primary,
     enabled: Boolean = true,
     @DrawableRes leadingIconRes: Int? = null,
+    hapticOnClick: Boolean = true,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val colors = LocalIncrioColors.current
@@ -100,7 +101,9 @@ internal fun IncrioButton(
 
     Button(
         onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            if (hapticOnClick) {
+                IncrioMotion.performTick(haptic)
+            }
             onClick()
         },
         enabled = enabled,
@@ -146,8 +149,9 @@ internal fun IncrioPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    @DrawableRes leadingIconRes: Int? = null
-) = IncrioButton(text, onClick, modifier, IncrioButtonStyle.Primary, enabled, leadingIconRes)
+    @DrawableRes leadingIconRes: Int? = null,
+    hapticOnClick: Boolean = true
+) = IncrioButton(text, onClick, modifier, IncrioButtonStyle.Primary, enabled, leadingIconRes, hapticOnClick)
 
 @Composable
 internal fun IncrioSecondaryButton(

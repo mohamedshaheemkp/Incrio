@@ -10,7 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.incrio.app.poc.DoubleTapDetector
+import com.incrio.app.widget.DoubleTapDetector
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -88,17 +88,6 @@ class AppPreferencesStore internal constructor(
 
     suspend fun currentDoubleTapWindowMs(): Long {
         return currentPreferences().doubleTapWindowMs
-    }
-
-    suspend fun setDoubleTapWindowMs(windowMs: Long) {
-        val clamped = windowMs.coerceIn(MIN_WINDOW_MS, MAX_WINDOW_MS)
-        try {
-            dataStore.edit { prefs ->
-                prefs[KEY_DOUBLE_TAP_WINDOW_MS] = clamped
-            }
-        } catch (error: IOException) {
-            Log.e(TAG, "Failed saving app preferences", error)
-        }
     }
 
     suspend fun setThemePreference(preference: ThemePreference) {

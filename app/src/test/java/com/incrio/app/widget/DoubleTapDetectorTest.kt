@@ -1,4 +1,4 @@
-package com.incrio.app.poc
+package com.incrio.app.widget
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -1,4 +1,4 @@
-package com.incrio.app.poc
+package com.incrio.app.widget
 
 import kotlin.math.floor
 import kotlin.math.max

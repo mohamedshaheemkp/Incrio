@@ -1,5 +1,6 @@
 package com.incrio.app.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -227,7 +229,13 @@ internal fun TrackerDetailScreen(
                 }
             }
 
-            val haloAlpha = (if (isDark) 0.08f + pulse * 0.05f else 0.04f + pulse * 0.03f) + tapFlash.value * 0.14f
+            val haloBaseColor by animateColorAsState(
+                targetValue = if (isDoneToday) colors.statusDone else colors.brandGlow,
+                animationSpec = IncrioMotion.colorSpec(reducedMotion),
+                label = "detailHaloColor"
+            )
+            val haloAlpha = (if (isDark) 0.08f + pulse * 0.05f else 0.04f + pulse * 0.03f) + tapFlash.value * 0.16f
+            val view = LocalView.current
 
             IncrioCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -256,7 +264,7 @@ internal fun TrackerDetailScreen(
                             .background(
                                 Brush.radialGradient(
                                     colors = listOf(
-                                        colors.brandGlow.copy(alpha = haloAlpha),
+                                        haloBaseColor.copy(alpha = haloAlpha),
                                         Color.Transparent
                                     )
                                 )
@@ -271,6 +279,7 @@ internal fun TrackerDetailScreen(
                                 maxHeight = 76.dp,
                                 minPitch = 4.dp,
                                 contentAlignment = Alignment.Center,
+                                isDoneAccent = isDoneToday,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -294,7 +303,11 @@ internal fun TrackerDetailScreen(
                             text = if (isDoneToday) "Done" else "Add count",
                             leadingIconRes = if (isDoneToday) R.drawable.ic_check else R.drawable.ic_add,
                             enabled = canIncrement,
-                            onClick = onIncrement
+                            hapticOnClick = false,
+                            onClick = {
+                                IncrioMotion.performConfirm(view)
+                                onIncrement()
+                            }
                         )
                         IncrioSecondaryButton(
                             text = "Undo",

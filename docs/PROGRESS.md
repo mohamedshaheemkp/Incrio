@@ -1,15 +1,14 @@
 # Progress Log — Incrio
 
-- **Current State:** **Phases 0–5 Code Complete** (`0.2.1`, `main`, base commit `97d3a08`) — ready for final on-device verification & GitHub Release.
-- **On Device (`adb devices`):** No device currently attached; `connectedIsolatedTestAndroidTest` & final physical-device smoke checklist pending once connected.
+- **Current State:** **Phases 0–5 Complete + Dot-Matrix Wave & App Motion Pass** (`0.2.1`, `main`, R8 release APK installed on device) — ready for GitHub Release upload.
+- **On Device (`10AG25395N001RN`):** Signed release APK (`app-release.apk`, `com.incrio.app`, `versionCode = 3`, `0.2.1`) installed via `adb install -r` and cold-launched cleanly (`Status: ok`, zero `com.incrio.app` runtime errors).
 
 ## Latest Verification
 
-- **Gradle:** `.\gradlew.bat testDebugUnitTest compileIsolatedTestAndroidTestKotlin assembleDebug lintDebug assembleRelease` — **BUILD SUCCESSFUL** (`1m 49s`, `0` compiler errors, `0` lint errors, `lintVitalRelease` passed).
-- **Unit Tests (`testDebugUnitTest`):** `48` passed, `0` failed, `0` skipped:
-  - `BaselineEnvironmentTest` (1), `Phase1MigrationParserTest` (1), `TrackerRulesTest` (6), `TrackerValidationTest` (2), `DotMatrixGlyphsTest` (4), `DoubleTapDetectorTest` (6), `WidgetLayoutPolicyTest` (8), `HomeLayoutPolicyTest` (5), `AppearancePolicyTest` (4), `IncrioMotionTest` (2), `IncrioThemeTokensTest` (6), `WidgetThemePresetsTest` (3).
-- **Release APK (`app-release.apk`, R8 + resource shrinking + v2 signed):** `2,627,320` bytes (`~2.51 MB`).
-- **Debug APK (`app-debug.apk`):** `13,352,449` bytes (`~12.73 MB`).
+- **Gradle:** `testDebugUnitTest`, `assembleDebug`, `lintDebug`, `compileIsolatedTestAndroidTestKotlin`, `assembleRelease` — **BUILD SUCCESSFUL** (`0` compiler errors, `0` lint errors, `lintVitalRelease` passed).
+- **Unit Tests (`testDebugUnitTest`):** `53` passed, `0` failed, `0` skipped (`DotMatrixWaveTest` added, `WidgetLayoutPolicyTest` updated for `WidgetWaveState`).
+- **Release APK (`app-release.apk`, R8 + resource shrinking + v2 signed):** `2,627,833` bytes (`~2.51 MB`).
+- **Debug APK (`app-debug.apk`):** `13,352,681` bytes (`~12.73 MB`).
 - **Offline Invariant:** Zero `android.permission.INTERNET` in merged release manifest, zero added Gradle dependencies, zero Room schema changes.
 
 ### 6. Phase 3 — Production Widgets & Configuration Flow
@@ -35,6 +34,20 @@
 - Extended [TrackerRepository.kt](../app/src/main/java/com/incrio/app/data/TrackerRepository.kt) with `createTracker(...)` and `deleteTracker(...)` (cascades bindings & history and clears cached widget flows/tap timestamps).
 - Updated [HomeLayoutPolicy.kt](../app/src/main/java/com/incrio/app/ui/screens/HomeLayoutPolicy.kt) (`IncrioDestination.TrackerDetail(trackerId, appWidgetId)`), [TrackersHomeScreen.kt](../app/src/main/java/com/incrio/app/ui/screens/TrackersHomeScreen.kt) (`UNPINNED` section + `CreateTrackerDialog` + merged TalkBack `contentDescription` on summary cards), [TrackerDetailScreen.kt](../app/src/main/java/com/incrio/app/ui/screens/TrackerDetailScreen.kt) (manual count field in `EditTrackerDialog`, `Delete tracker` menu item + confirmation dialog, `Pin to home screen` row when unpinned), [WidgetConfigurationActivity.kt](../app/src/main/java/com/incrio/app/widget/WidgetConfigurationActivity.kt) (aligned 16-char name limit), and [MainActivity.kt](../app/src/main/java/com/incrio/app/MainActivity.kt).
 - Added [TrackerValidationTest.kt](../app/src/test/java/com/incrio/app/domain/TrackerValidationTest.kt), expanded [HomeLayoutPolicyTest.kt](../app/src/test/java/com/incrio/app/ui/screens/HomeLayoutPolicyTest.kt), and added `phase3And4_configureThemeCreateManualEditAndDeleteTracker()` to [IncrioRoomIntegrationTest.kt](../app/src/androidTest/java/com/incrio/app/data/IncrioRoomIntegrationTest.kt).
+
+### 9. Repository & Dead-Code Cleanup
+- Retired `com.incrio.app.poc` package completely: moved `DotMatrixGlyphs`, `DotMatrixRenderer`, `DoubleTapDetector`, and `WidgetLayoutPolicy` (+ matching unit tests) into `com.incrio.app.widget` and updated all imports.
+- Removed dead methods `TrackerRepository.syncPlacedWidgets(...)` and `AppPreferencesStore.setDoubleTapWindowMs(...)`.
+- Removed obsolete `BaselineEnvironmentTest.kt` (`2 + 2 == 4` Phase 0 placeholder).
+- Cleaned stale comments in `WidgetLayoutPolicy.kt` and `app/proguard-rules.pro`.
+- Audited all 16 drawables, XML resources, and UI components — zero unused assets remaining. Kept `design/logo-redesign/` (active Figma Bridge plugin) and `references/` (visual baselines).
+
+### 10. Dot-Matrix Wave & App-Wide Motion Pass
+- Added pure-Kotlin [DotMatrixWave.kt](../app/src/main/java/com/incrio/app/widget/DotMatrixWave.kt) (`DURATION_MS = 360`, `WIDGET_STEPS = 6`, permanent faint unlit socket bed, diagonal top-left → bottom-right phosphor crest, changed-digits-only masking, `mixArgb`) shared across widget bitmaps and Compose Canvas.
+- Added [widget_counter_slot.xml](../app/src/main/res/layout/widget_counter_slot.xml) and upgraded [DotMatrixRenderer.kt](../app/src/main/java/com/incrio/app/widget/DotMatrixRenderer.kt), [IncrioWidget.kt](../app/src/main/java/com/incrio/app/widget/IncrioWidget.kt) (`WidgetWaveState`), [WidgetIncrementAction.kt](../app/src/main/java/com/incrio/app/widget/WidgetIncrementAction.kt) (`AppWidgetManager.partiallyUpdateAppWidget()` fast path), and [TrackerRepository.kt](../app/src/main/java/com/incrio/app/data/TrackerRepository.kt) (`TapActionResult.previousCount`).
+- Upgraded [IncrioDotMatrixCounter.kt](../app/src/main/java/com/incrio/app/ui/components/IncrioDotMatrixCounter.kt) to render the same wave at 60/120 fps inside the app with `isDoneAccent` green completion sweep on [TrackerDetailScreen.kt](../app/src/main/java/com/incrio/app/ui/screens/TrackerDetailScreen.kt).
+- Completed app-wide micro-interaction polish: parallel `IncrioDialog` alpha/scale entrance, vertical-slide `IncrioSnackbar`, `IncrioNavRow` pressed highlight + `3 dp` chevron nudge + tick, `IncrioSwitchRow` tick, `WidgetThemeSwatchRow` spring scale + check swap, morphing `WidgetSettingsScreen` / `WidgetConfigurationActivity` previews, Home `Sync` `360°` spin, `CONFIRM` haptic on `Add count`, Daily halo color blend, and subtle nav depth scale (`0.97f`).
+- Added interactive motion preview & Figma storyboard script under [design/widget-motion/](../design/widget-motion/preview.html) and [DotMatrixWaveTest.kt](../app/src/test/java/com/incrio/app/widget/DotMatrixWaveTest.kt) (6 tests).
 
 ### Final Fresh-Install Smoke Checklist (Pending Device)
 - [ ] Uninstall any debug-signed build once, then install `app-release.apk` (`~2.51 MB`).

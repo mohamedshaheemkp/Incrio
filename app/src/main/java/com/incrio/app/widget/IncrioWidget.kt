@@ -2,12 +2,13 @@ package com.incrio.app.widget
 
 import android.app.UiModeManager
 import android.content.Context
-import android.graphics.Color as AndroidColor
 import android.os.Build
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -19,6 +20,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
@@ -31,7 +33,6 @@ import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
-import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -55,40 +56,80 @@ import com.incrio.app.data.prefs.AppPreferencesStore
 import com.incrio.app.domain.CountingMode
 import com.incrio.app.domain.DailyModePolicy
 import com.incrio.app.domain.TrackerRules
-import com.incrio.app.poc.CheckPlacement
-import com.incrio.app.poc.DotMatrixGlyphs
-import com.incrio.app.poc.DotMatrixRenderer
-import com.incrio.app.poc.WidgetLayoutPolicy
-import com.incrio.app.poc.WidgetLayoutSpec
 import com.incrio.app.ui.theme.AppearancePolicy
 import com.incrio.app.ui.theme.Layout
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Lightweight per-widget pulse token tracker for subtle LED-like feedback on confirmed double-taps.
- * Ensures rapid taps never let a stale settle frame override a newer increment.
+ * Lightweight per-widget wave state tracker for diagonal dot-matrix sweep transitions.
+ * Ensures rapid double-taps immediately supersede stale frames and active Glance sessions
+ * never overwrite an in-progress wave with a resting bitmap mid-animation.
  */
-internal object WidgetPulseState {
-    const val PULSE_DURATION_MS = 150L
-    const val PULSE_DOT_FILL_RATIO = 0.85f
-    val PULSE_COLOR_DARK = Color(0xFFC8FBE3)
-    val PULSE_COLOR_LIGHT = Color(0xFF16793B)
+internal object WidgetWaveState {
+    val CREST_COLOR_DARK = Color(0xFFC8FBE3)
+    val CREST_COLOR_LIGHT = Color(0xFF16793B)
+
+    data class ActiveWave(
+        val token: Long,
+        val oldCount: Int,
+        val newCount: Int,
+        val progress: Float,
+        val isDoneAccent: Boolean
+    )
 
     private val sequence = AtomicLong(0L)
-    private val activeTokens = ConcurrentHashMap<Int, Long>()
+    private val activeWaves = ConcurrentHashMap<Int, ActiveWave>()
 
-    fun startPulse(appWidgetId: Int): Long {
+    fun startWave(
+        appWidgetId: Int,
+        oldCount: Int,
+        newCount: Int,
+        isDoneAccent: Boolean
+    ): Long {
         val token = sequence.incrementAndGet()
-        activeTokens[appWidgetId] = token
+        activeWaves[appWidgetId] = ActiveWave(
+            token = token,
+            oldCount = oldCount,
+            newCount = newCount,
+            progress = 0f,
+            isDoneAccent = isDoneAccent
+        )
         return token
     }
 
-    fun finishPulse(appWidgetId: Int, token: Long): Boolean {
-        return activeTokens.remove(appWidgetId, token)
+    fun updateProgress(appWidgetId: Int, token: Long, progress: Float): Boolean {
+        val current = activeWaves[appWidgetId] ?: return false
+        if (current.token != token) return false
+        return activeWaves.replace(appWidgetId, current, current.copy(progress = progress))
     }
 
-    fun isPulsing(appWidgetId: Int): Boolean = activeTokens.containsKey(appWidgetId)
+    fun finishWave(appWidgetId: Int, token: Long): Boolean {
+        val current = activeWaves[appWidgetId] ?: return false
+        if (current.token != token) return false
+        return activeWaves.remove(appWidgetId, current)
+    }
+
+    fun currentWave(appWidgetId: Int): ActiveWave? = activeWaves[appWidgetId]
+
+    fun resolvePalette(
+        context: Context,
+        themeId: String?,
+        prefs: AppPreferences
+    ): WidgetThemePalette {
+        val systemContrast = if (Build.VERSION.SDK_INT >= 34) {
+            (context.getSystemService(UiModeManager::class.java)?.contrast ?: 0f) > 0f
+        } else {
+            false
+        }
+        val resolvedContrast = AppearancePolicy.resolve(
+            themePreference = prefs.themePreference,
+            contrastPreference = prefs.contrastPreference,
+            systemDark = true,
+            systemContrast = systemContrast
+        ).contrast
+        return WidgetThemePresets.resolve(themeId = themeId, contrast = resolvedContrast)
+    }
 }
 
 /**
@@ -138,20 +179,10 @@ class IncrioWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val size = LocalSize.current
         val config = context.resources.configuration
-        val systemContrast = if (Build.VERSION.SDK_INT >= 34) {
-            (context.getSystemService(UiModeManager::class.java)?.contrast ?: 0f) > 0f
-        } else {
-            false
-        }
-        val resolvedContrast = AppearancePolicy.resolve(
-            themePreference = prefs.themePreference,
-            contrastPreference = prefs.contrastPreference,
-            systemDark = true,
-            systemContrast = systemContrast
-        ).contrast
-        val presetPalette = WidgetThemePresets.resolve(
+        val presetPalette = WidgetWaveState.resolvePalette(
+            context = context,
             themeId = row.themeId,
-            contrast = resolvedContrast
+            prefs = prefs
         )
 
         val todayLocalDate = DailyModePolicy.localDateString(System.currentTimeMillis())
@@ -166,62 +197,78 @@ class IncrioWidget : GlanceAppWidget() {
             fontScale = config.fontScale
         )
 
-        val isPulsing = WidgetPulseState.isPulsing(row.appWidgetId)
-        val bitmapProvider = if (spec.useTextFallback) {
+        val isLightSurface = presetPalette.id == WidgetThemePresets.PAPER_ID
+        val activeWave = WidgetWaveState.currentWave(row.appWidgetId)
+        val counterRemoteViews = if (spec.useTextFallback) {
             null
         } else {
-            val digitMaskBitmap = DotMatrixRenderer.renderCounter(
-                value = row.count,
-                dotColor = AndroidColor.WHITE,
-                dotFillRatio = if (isPulsing) WidgetPulseState.PULSE_DOT_FILL_RATIO else DotMatrixGlyphs.DOT_FILL_RATIO
-            )
-            ImageProvider(digitMaskBitmap)
-        }
-
-        val isLightSurface = presetPalette.id == WidgetThemePresets.PAPER_ID
-        val countProvider = if (isPulsing) {
-            val pulseColor = if (isLightSurface) WidgetPulseState.PULSE_COLOR_LIGHT else WidgetPulseState.PULSE_COLOR_DARK
-            ColorProvider(day = pulseColor, night = pulseColor)
-        } else {
-            ColorProvider(day = presetPalette.count, night = presetPalette.count)
+            val bitmap = if (activeWave != null) {
+                val crestColor = when {
+                    activeWave.isDoneAccent -> presetPalette.doneAccent
+                    isLightSurface -> WidgetWaveState.CREST_COLOR_LIGHT
+                    else -> WidgetWaveState.CREST_COLOR_DARK
+                }
+                DotMatrixRenderer.renderWaveFrame(
+                    oldValue = activeWave.oldCount,
+                    newValue = activeWave.newCount,
+                    progress = activeWave.progress,
+                    baseColor = presetPalette.count.toArgb(),
+                    crestColor = crestColor.toArgb(),
+                    isLightSurface = isLightSurface,
+                    isDoneAccent = activeWave.isDoneAccent
+                )
+            } else {
+                DotMatrixRenderer.renderCounter(
+                    value = row.count,
+                    dotColor = presetPalette.count.toArgb(),
+                    showSocketBed = true,
+                    isLightSurface = isLightSurface
+                )
+            }
+            RemoteViews(context.packageName, R.layout.widget_counter_slot).apply {
+                setImageViewBitmap(R.id.widget_counter_image, bitmap)
+            }
         }
 
         WidgetContent(
-            row = row,
             spec = spec,
+            displayLabel = row.trackerName.uppercase(),
+            mode = row.mode,
+            count = row.count,
             isDoneToday = isDoneToday,
-            bitmapProvider = bitmapProvider,
+            counterRemoteViews = counterRemoteViews,
             surfaceColor = ColorProvider(day = presetPalette.surface, night = presetPalette.surface),
             labelColor = ColorProvider(day = presetPalette.label, night = presetPalette.label),
             doneColor = ColorProvider(day = presetPalette.doneAccent, night = presetPalette.doneAccent),
-            counterColor = countProvider
+            counterColor = ColorProvider(day = presetPalette.count, night = presetPalette.count)
         )
     }
 
     @Composable
     private fun WidgetContent(
-        row: BoundWidgetRow,
         spec: WidgetLayoutSpec,
+        displayLabel: String,
+        mode: CountingMode,
+        count: Int,
         isDoneToday: Boolean,
-        bitmapProvider: ImageProvider?,
+        counterRemoteViews: RemoteViews?,
         surfaceColor: GlanceColorProvider,
         labelColor: GlanceColorProvider,
         doneColor: GlanceColorProvider,
         counterColor: GlanceColorProvider
     ) {
-        val displayLabel = row.trackerName.uppercase()
         val modeText = when {
             isDoneToday -> "DONE TODAY"
-            row.mode == CountingMode.DAILY -> "DAILY"
+            mode == CountingMode.DAILY -> "DAILY"
             else -> "FREQUENCY"
         }
         val statusColor = if (isDoneToday) doneColor else labelColor
         val description = buildString {
             append(displayLabel)
             append(", ")
-            append(if (row.mode == CountingMode.DAILY) "Daily" else "Frequency")
+            append(if (mode == CountingMode.DAILY) "Daily" else "Frequency")
             append(", count ")
-            append(row.count)
+            append(count)
             if (isDoneToday) {
                 append(", done today.")
             } else {
@@ -262,7 +309,7 @@ class IncrioWidget : GlanceAppWidget() {
                     Spacer(modifier = GlanceModifier.height(spec.gapDp))
                 }
 
-                if (spec.useTextFallback || bitmapProvider == null) {
+                if (spec.useTextFallback || counterRemoteViews == null) {
                     Text(
                         text = spec.fallbackText,
                         style = TextStyle(
@@ -274,11 +321,8 @@ class IncrioWidget : GlanceAppWidget() {
                         maxLines = 1
                     )
                 } else {
-                    Image(
-                        provider = bitmapProvider,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        colorFilter = ColorFilter.tint(counterColor),
+                    AndroidRemoteViews(
+                        remoteViews = counterRemoteViews,
                         modifier = GlanceModifier
                             .fillMaxWidth()
                             .height(spec.counterHeightDp)

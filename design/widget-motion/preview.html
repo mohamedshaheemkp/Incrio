@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Incrio — Widget Dot-Matrix Motion Lab</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #111113;
+      --surface-2: #1a1a1e;
+      --border: #2a2a2f;
+      --ink: #f5f5f7;
+      --muted: #9e9ea6;
+      --accent: #34c759;
+      --pill-bg: #1e1e23;
+      --pill-active: #f5f5f7;
+      --pill-active-ink: #0b0b0d;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 28px 20px 56px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    h1 span { color: var(--muted); font-weight: 400; }
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .stage-head {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    .widget-box {
+      width: 248px;
+      height: 248px;
+      border-radius: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid #2a2a2f;
+      transition: background 180ms ease, border-color 180ms ease;
+      position: relative;
+      touch-action: manipulation;
+    }
+    .widget-box:active { transform: scale(0.992); }
+    .w-label, .w-mode {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .w-mode .check {
+      width: 13px;
+      height: 13px;
+      display: none;
+    }
+    .w-mode.is-done .check { display: inline-block; }
+
+    .tap-hint {
+      font-size: 12px;
+      color: var(--muted);
+      height: 16px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+    button.btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background 120ms ease, transform 120ms ease, border-color 120ms ease;
+    }
+    button.btn:hover { background: var(--surface-2); border-color: #3f3f46; }
+    button.btn:active { transform: scale(0.96); }
+    button.btn.primary {
+      background: var(--ink);
+      color: #0b0b0d;
+      border-color: var(--ink);
+    }
+    button.btn.primary:hover { background: #e5e5ea; }
+    button.btn.done-btn {
+      border-color: rgba(52, 199, 89, 0.45);
+      color: #5ce07d;
+    }
+
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px 20px;
+    }
+    .ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+    }
+    .seg {
+      display: flex;
+      background: var(--pill-bg);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .seg button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 8px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .seg button.active {
+      background: var(--pill-active);
+      color: var(--pill-active-ink);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ink);
+      margin: 6px 0 0;
+    }
+
+    .swatches {
+      display: flex;
+      gap: 8px;
+    }
+    .swatch {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--pill-bg);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .swatch.active {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+    .swatch i {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.28);
+      display: inline-block;
+    }
+
+    .strip-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .strip-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .strip-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .strip-head span { font-size: 12px; color: var(--muted); }
+    .strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(110px, 1fr));
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .kf {
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      padding: 12px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .kf-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      width: 100%;
+      justify-content: space-between;
+    }
+    .kf-title span { color: var(--muted); font-weight: 400; }
+    .kf canvas { width: 100%; height: auto; display: block; }
+    .kf-note {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .foot-note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      padding: 2px 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Incrio. <span>Widget Motion Lab</span></h1>
+        <p class="subtitle">Exact 5×7 dot-matrix glyphs &amp; presets — compare realistic Android widget pacing vs 60 fps in-app motion.</p>
+      </div>
+      <div class="badge" id="statusBadge">Idle · 024</div>
+    </header>
+
+    <div class="actions">
+      <button class="btn primary" id="btnPlusOne">+1 (024 → 025)</button>
+      <button class="btn" id="btnCarry">Carry (029 → 030)</button>
+      <button class="btn done-btn" id="btnDaily">Daily Done</button>
+      <button class="btn" id="btnReplay">Replay</button>
+      <button class="btn" id="btnReset">Reset</button>
+    </div>
+
+    <div class="stage-grid" id="stageGrid">
+      <div class="stage-card" id="cardWidget">
+        <div class="stage-head">
+          <span>Android Widget Preview</span>
+          <span class="badge" id="widgetRateBadge">6 frames · ~17 fps</span>
+        </div>
+        <div class="widget-box" id="widgetBoxA" title="Double-tap to increment (+1)">
+          <div class="w-label" id="labelA">WORKOUT</div>
+          <canvas id="canvasWidget" width="420" height="140" style="width:196px;height:66px;"></canvas>
+          <div class="w-mode" id="modeA">
+            <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span id="modeTextA">FREQUENCY</span>
+          </div>
+        </div>
+        <div class="tap-hint" id="tapHint">Double-tap widget to trigger +1 (Tap 1 never disrupts the view)</div>
+      </div>
+
+      <div class="stage-card" id="cardApp">
+        <div class="stage-head">
+          <span>Companion App Preview</span>
+          <span class="badge">60 fps · smooth</span>
+        </div>
+        <div class="widget-box" id="widgetBoxB" title="Double-tap to increment (+1)">
+          <div class="w-label" id="labelB">WORKOUT</div>
+          <canvas id="canvasApp" width="420" height="140" style="width:196px;height:66px;"></canvas>
+          <div class="w-mode" id="modeB">
+            <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span id="modeTextB">FREQUENCY</span>
+          </div>
+        </div>
+        <div class="tap-hint">Same math running continuously at full display refresh rate</div>
+      </div>
+    </div>
+
+    <section class="controls">
+      <div class="ctrl">
+        <div class="ctrl-label">Wave style</div>
+        <div class="seg" data-group="wave">
+          <button data-val="diagonal" class="active">Diagonal</button>
+          <button data-val="rise">Rise</button>
+          <button data-val="radial">Radial</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-label">Unlit socket bed</div>
+        <div class="seg" data-group="sockets">
+          <button data-val="always" class="active">Always on</button>
+          <button data-val="wake">Wake on tap</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-label">Active digits</div>
+        <div class="seg" data-group="scope">
+          <button data-val="changed" class="active">Changed only</button>
+          <button data-val="all">All digits</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-label">
+          <span>Duration</span>
+          <span id="durVal">360 ms</span>
+        </div>
+        <input id="durRange" type="range" min="200" max="600" step="20" value="360" />
+      </div>
+
+      <div class="ctrl" style="grid-column: 1 / -1;">
+        <div class="ctrl-label">Widget theme preset (WidgetThemePresets.kt)</div>
+        <div class="swatches" id="swatchRow"></div>
+      </div>
+    </section>
+
+    <section class="strip-card">
+      <div class="strip-head">
+        <h2 id="stripTitle">Discrete Keyframes — 024 → 025</h2>
+        <span>Exact 7-step storyboard pushed to Figma via Incrio Figma Bridge</span>
+      </div>
+      <div class="strip" id="strip"></div>
+    </section>
+
+    <p class="foot-note">
+      <strong>Android mapping:</strong> During the one-shot transition, <code>WidgetIncrementAction</code> pushes just the tight-fit counter bitmap (~235 KB raw <code>ARGB_8888</code>) via <code>AppWidgetManager.partiallyUpdateAppWidget()</code> — skipping full Glance recomposition. Rapid double-taps cancel the previous wave immediately via token guard, and system reduced-motion snaps straight to the final frame.
+    </p>
+  </div>
+
+  <script>
+    // Exact 5x7 glyphs from app/src/main/java/com/incrio/app/widget/DotMatrixGlyphs.kt
+    const COLS = 5, ROWS = 7, DIGIT_GAP_COLS = 2, BASE_FILL = 0.76;
+    const DIGITS = {
+      '0': [0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110],
+      '1': [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
+      '2': [0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111],
+      '3': [0b01110, 0b10001, 0b00001, 0b00110, 0b00001, 0b10001, 0b01110],
+      '4': [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010],
+      '5': [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
+      '6': [0b01110, 0b10000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110],
+      '7': [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
+      '8': [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110],
+      '9': [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00001, 0b01110],
+    };
+
+    // Exact standard presets from app/src/main/java/com/incrio/app/widget/WidgetThemePresets.kt
+    const PRESETS = {
+      obsidian: { name: 'Obsidian', surface: '#111113', count: '#F5F5F7', label: '#9E9EA6', border: '#2A2A2F', done: '#34C759', crest: '#C8FBE3', isLight: false },
+      pure_void: { name: 'Void', surface: '#000000', count: '#FFFFFF', label: '#8E8E96', border: '#232327', done: '#34C759', crest: '#C8FBE3', isLight: false },
+      paper_ink: { name: 'Paper', surface: '#F5F5F7', count: '#0B0B0D', label: '#5A5A62', border: '#DCDCE2', done: '#16793B', crest: '#16793B', isLight: true },
+      slate_mist: { name: 'Slate', surface: '#1C1E22', count: '#ECEEF2', label: '#9AA1AD', border: '#32363E', done: '#5CE07D', crest: '#C8FBE3', isLight: false },
+    };
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    function mixRgb(a, b, t) {
+      t = Math.max(0, Math.min(1, t));
+      return [
+        Math.round(a[0] + (b[0] - a[0]) * t),
+        Math.round(a[1] + (b[1] - a[1]) * t),
+        Math.round(a[2] + (b[2] - a[2]) * t)
+      ];
+    }
+    function easeOutCubic(x) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3); }
+    function isOn(ch, r, c) {
+      const glyph = DIGITS[ch] || DIGITS['0'];
+      return ((glyph[r] >> (COLS - 1 - c)) & 1) === 1;
+    }
+
+    /**
+     * Pure dot-matrix wave sampler — ports 1:1 to Kotlin DotMatrixRenderer.
+     * t in [0..1] (0 = resting oldText, 1 = resting newText)
+     */
+    function sampleDots(oldText, newText, t, opts) {
+      const len = Math.max(oldText.length, newText.length);
+      const a = oldText.padStart(len, '0');
+      const b = newText.padStart(len, '0');
+      const totalCols = len * COLS + (len - 1) * DIGIT_GAP_COLS;
+      const stride = COLS + DIGIT_GAP_COLS;
+      const socketBaseAlpha = opts.sockets === 'always' ? (opts.isLight ? 0.11 : 0.10) : 0;
+
+      // Determine changed digit mask
+      const activeDigit = [];
+      let minActiveCol = totalCols, maxActiveCol = 0;
+      for (let d = 0; d < len; d++) {
+        const changed = opts.scope === 'all' || a[d] !== b[d];
+        activeDigit.push(changed);
+        if (changed) {
+          minActiveCol = Math.min(minActiveCol, d * stride);
+          maxActiveCol = Math.max(maxActiveCol, d * stride + COLS - 1);
+        }
+      }
+      if (minActiveCol > maxActiveCol) { minActiveCol = 0; maxActiveCol = totalCols - 1; }
+      const spanCol = Math.max(1, maxActiveCol - minActiveCol);
+      const midCol = (minActiveCol + maxActiveCol) / 2;
+      const midRow = (ROWS - 1) / 2;
+      const maxRad = Math.hypot(spanCol / 2 + 0.5, midRow) || 1;
+
+      const dots = [];
+      for (let d = 0; d < len; d++) {
+        const isActive = activeDigit[d];
+        const col0 = d * stride;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const absCol = col0 + c;
+            const oldOn = isOn(a[d], r, c);
+            const newOn = isOn(b[d], r, c);
+
+            let phase = 0;
+            if (opts.wave === 'diagonal') {
+              const nx = (absCol - minActiveCol) / spanCol;
+              const ny = r / (ROWS - 1);
+              phase = Math.max(0, Math.min(1, nx * 0.58 + ny * 0.42));
+            } else if (opts.wave === 'rise') {
+              phase = 1 - r / (ROWS - 1);
+            } else {
+              phase = Math.min(1, Math.hypot(absCol - midCol, r - midRow) / maxRad);
+            }
+
+            // Local transition progress for this dot as the wave sweeps across
+            const sweepStart = phase * 0.42;
+            const sweepDur = 0.44;
+            const localT = t <= 0 ? 0 : t >= 1 ? 1 : easeOutCubic((t - sweepStart) / sweepDur);
+
+            // Soft phosphor crest envelope passing through this coordinate
+            const crestDist = (t - (sweepStart + 0.14)) / 0.22;
+            const crest = (t > 0 && t < 1 && isActive) ? Math.exp(-crestDist * crestDist * 2.2) : 0;
+
+            let intensity = 0;
+            let glow = 0;
+            let wake = 0;
+            if (!isActive || t <= 0) {
+              intensity = oldOn ? 1 : 0;
+            } else if (t >= 1) {
+              intensity = newOn ? 1 : 0;
+            } else {
+              if (oldOn && newOn) {
+                intensity = 1;
+                glow = crest * 0.55;
+              } else if (!oldOn && newOn) {
+                intensity = localT;
+                glow = crest * 0.95;
+              } else if (oldOn && !newOn) {
+                intensity = 1 - localT;
+                glow = crest * 0.35;
+              } else {
+                intensity = 0;
+                wake = crest * 0.45;
+              }
+            }
+
+            // Blend between socket and active dot
+            const alpha = Math.min(1, Math.max(socketBaseAlpha, intensity * 0.98 + wake * 0.42));
+            const radiusScale = 0.42 + 0.34 * intensity + 0.14 * wake + 0.12 * glow;
+            const tint = Math.min(1, glow * (opts.isDone ? 1.0 : 0.72));
+
+            dots.push({
+              col: absCol,
+              row: r,
+              intensity,
+              alpha,
+              radiusRatio: Math.min(0.92, intensity <= 0.01 && wake <= 0.01 ? 0.36 : radiusScale),
+              tint
+            });
+          }
+        }
+      }
+      return { totalCols, rows: ROWS, dots };
+    }
+
+    function drawFrame(canvas, oldText, newText, t, opts) {
+      const preset = PRESETS[opts.preset];
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const frame = sampleDots(oldText, newText, t, { ...opts, isLight: preset.isLight });
+      const cell = Math.floor(Math.min(w / frame.totalCols, h / frame.rows));
+      const offsetX = (w - cell * frame.totalCols) / 2;
+      const offsetY = (h - cell * frame.rows) / 2;
+
+      const baseRgb = hexToRgb(preset.count);
+      const crestRgb = hexToRgb(opts.isDone ? preset.done : preset.crest);
+
+      for (const d of frame.dots) {
+        if (d.alpha <= 0.005) continue;
+        const rgb = mixRgb(baseRgb, crestRgb, d.tint);
+        const cx = offsetX + (d.col + 0.5) * cell;
+        const cy = offsetY + (d.row + 0.5) * cell;
+        const r = (cell * d.radiusRatio) / 2;
+        ctx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${d.alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // State
+    const state = {
+      count: 24,
+      oldText: '024',
+      newText: '025',
+      isDone: false,
+      wave: 'diagonal',
+      sockets: 'always',
+      scope: 'changed',
+      preset: 'obsidian',
+      durationMs: 360,
+      animToken: 0,
+      rafId: null,
+      lastTapAt: 0,
+      tapTimer: null,
+      stripOld: '024',
+      stripNew: '025',
+      stripDone: false,
+    };
+
+    const canvasWidget = document.getElementById('canvasWidget');
+    const canvasApp = document.getElementById('canvasApp');
+    const statusBadge = document.getElementById('statusBadge');
+    const tapHint = document.getElementById('tapHint');
+
+    function fmt(n) { return String(Math.max(0, n)).padStart(3, '0'); }
+
+    function applyThemeUI() {
+      const p = PRESETS[state.preset];
+      ['widgetBoxA', 'widgetBoxB'].forEach(id => {
+        const el = document.getElementById(id);
+        el.style.background = p.surface;
+        el.style.borderColor = p.border;
+      });
+      ['labelA', 'labelB'].forEach(id => { document.getElementById(id).style.color = p.label; });
+      ['modeA', 'modeB'].forEach(id => {
+        const el = document.getElementById(id);
+        el.style.color = state.isDone ? p.done : p.label;
+        el.classList.toggle('is-done', state.isDone);
+      });
+      ['modeTextA', 'modeTextB'].forEach(id => {
+        document.getElementById(id).textContent = state.isDone ? 'DONE TODAY' : 'FREQUENCY';
+      });
+    }
+
+    function renderStaticCurrent() {
+      const txt = fmt(state.count);
+      const opts = { wave: state.wave, sockets: state.sockets, scope: state.scope, preset: state.preset, isDone: state.isDone };
+      drawFrame(canvasWidget, txt, txt, 1, opts);
+      drawFrame(canvasApp, txt, txt, 1, opts);
+      statusBadge.textContent = `Idle · ${txt}${state.isDone ? ' · DONE' : ''}`;
+    }
+
+    function renderStrip() {
+      const strip = document.getElementById('strip');
+      const p = PRESETS[state.preset];
+      const title = document.getElementById('stripTitle');
+      title.textContent = `Discrete Keyframes — ${state.stripOld} → ${state.stripNew}${state.stripDone ? ' (Daily DONE)' : ''}`;
+      strip.innerHTML = '';
+      const labels = ['Rest', 'F1', 'F2', 'F3', 'F4', 'F5', 'Settle'];
+      const notes = ['0 ms', '60 ms', '120 ms', '180 ms', '240 ms', '300 ms', '360 ms'];
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6;
+        const ms = Math.round(t * state.durationMs);
+        const card = document.createElement('div');
+        card.className = 'kf';
+        card.style.background = p.surface;
+        card.style.borderColor = p.border;
+        const head = document.createElement('div');
+        head.className = 'kf-title';
+        head.style.color = p.count;
+        head.innerHTML = `${labels[i]}<span style="color:${p.label}">${ms}ms</span>`;
+        const cv = document.createElement('canvas');
+        cv.width = 210; cv.height = 70;
+        drawFrame(cv, state.stripOld, state.stripNew, t, {
+          wave: state.wave, sockets: state.sockets, scope: state.scope, preset: state.preset, isDone: state.stripDone
+        });
+        const foot = document.createElement('div');
+        foot.className = 'kf-note';
+        foot.style.color = p.label;
+        foot.textContent = `t = ${t.toFixed(2)}`;
+        card.append(head, cv, foot);
+        strip.append(card);
+      }
+    }
+
+    function playTransition(oldText, newText, isDone) {
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      const token = ++state.animToken;
+      state.oldText = oldText;
+      state.newText = newText;
+      state.isDone = isDone;
+      state.stripOld = oldText;
+      state.stripNew = newText;
+      state.stripDone = isDone;
+      applyThemeUI();
+      renderStrip();
+
+      const start = performance.now();
+      const dur = state.durationMs;
+      const widgetSteps = 6; // 0..6 = 7 discrete frames (6 updates)
+      let lastStep = -1;
+      const opts = { wave: state.wave, sockets: state.sockets, scope: state.scope, preset: state.preset, isDone };
+      statusBadge.textContent = `Animating · ${oldText} → ${newText}`;
+
+      function tick(now) {
+        if (token !== state.animToken) return;
+        const rawT = Math.min(1, (now - start) / dur);
+
+        // 60 fps companion app canvas
+        drawFrame(canvasApp, oldText, newText, rawT, opts);
+
+        // Discrete 6-frame (~17 fps) Android widget canvas
+        const step = Math.round(rawT * widgetSteps);
+        if (step !== lastStep) {
+          lastStep = step;
+          drawFrame(canvasWidget, oldText, newText, step / widgetSteps, opts);
+        }
+
+        if (rawT < 1) {
+          state.rafId = requestAnimationFrame(tick);
+        } else {
+          drawFrame(canvasWidget, oldText, newText, 1, opts);
+          drawFrame(canvasApp, oldText, newText, 1, opts);
+          statusBadge.textContent = `Idle · ${newText}${isDone ? ' · DONE' : ''}`;
+        }
+      }
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    function handleWidgetTap() {
+      const now = performance.now();
+      if (now - state.lastTapAt <= 450) {
+        state.lastTapAt = 0;
+        clearTimeout(state.tapTimer);
+        tapHint.textContent = 'Confirmed double-tap (+1)! Running wave...';
+        const prev = fmt(state.count);
+        state.count += 1;
+        playTransition(prev, fmt(state.count), state.isDone);
+        setTimeout(() => {
+          tapHint.textContent = 'Double-tap widget to trigger +1 (Tap 1 never disrupts the view)';
+        }, state.durationMs + 400);
+      } else {
+        state.lastTapAt = now;
+        tapHint.textContent = 'Tap 1 received — waiting for Tap 2 (450 ms window, zero redraw)';
+        clearTimeout(state.tapTimer);
+        state.tapTimer = setTimeout(() => {
+          state.lastTapAt = 0;
+          tapHint.textContent = 'Window expired — ignored single tap';
+        }, 460);
+      }
+    }
+
+    document.getElementById('widgetBoxA').addEventListener('click', handleWidgetTap);
+    document.getElementById('widgetBoxB').addEventListener('click', handleWidgetTap);
+
+    document.getElementById('btnPlusOne').addEventListener('click', () => {
+      state.count = 25;
+      playTransition('024', '025', false);
+    });
+    document.getElementById('btnCarry').addEventListener('click', () => {
+      state.count = 30;
+      playTransition('029', '030', false);
+    });
+    document.getElementById('btnDaily').addEventListener('click', () => {
+      state.count = 25;
+      playTransition('024', '025', true);
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      playTransition(state.stripOld, state.stripNew, state.stripDone);
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.count = 24;
+      state.isDone = false;
+      state.stripOld = '024';
+      state.stripNew = '025';
+      state.stripDone = false;
+      applyThemeUI();
+      renderStaticCurrent();
+      renderStrip();
+    });
+
+    document.querySelectorAll('.seg').forEach(seg => {
+      const group = seg.dataset.group;
+      seg.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          seg.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state[group] = btn.dataset.val;
+          renderStaticCurrent();
+          renderStrip();
+          playTransition(state.stripOld, state.stripNew, state.stripDone);
+        });
+      });
+    });
+
+    const durRange = document.getElementById('durRange');
+    const durVal = document.getElementById('durVal');
+    const widgetRateBadge = document.getElementById('widgetRateBadge');
+    durRange.addEventListener('input', () => {
+      state.durationMs = Number(durRange.value);
+      durVal.textContent = `${state.durationMs} ms`;
+      const fps = Math.round(6000 / state.durationMs);
+      widgetRateBadge.textContent = `6 frames · ~${fps} fps`;
+      renderStrip();
+    });
+
+    const swatchRow = document.getElementById('swatchRow');
+    Object.entries(PRESETS).forEach(([id, p]) => {
+      const btn = document.createElement('button');
+      btn.className = 'swatch' + (id === state.preset ? ' active' : '');
+      btn.innerHTML = `<i style="background:${p.surface}"></i>${p.name}`;
+      btn.addEventListener('click', () => {
+        swatchRow.querySelectorAll('.swatch').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.preset = id;
+        applyThemeUI();
+        renderStaticCurrent();
+        renderStrip();
+      });
+      swatchRow.append(btn);
+    });
+
+    applyThemeUI();
+    renderStaticCurrent();
+    renderStrip();
+  </script>
+</body>
+</html>

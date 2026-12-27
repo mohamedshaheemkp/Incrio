@@ -1,4 +1,4 @@
-package com.incrio.app.poc
+package com.incrio.app.widget
 
 /**
  * Pure timing evaluator for widget double-tap detection.

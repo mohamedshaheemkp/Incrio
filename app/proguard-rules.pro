@@ -1,1 +1,1 @@
-# Keep rules for Incrio (expanded as needed in Phase 2-5)
+# R8 keep rules for Incrio (default AndroidX/Room/Glance rules cover current MVP).

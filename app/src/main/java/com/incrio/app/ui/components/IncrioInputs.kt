@@ -132,6 +132,7 @@ internal fun IncrioSwitchRow(
     enabled: Boolean = true
 ) {
     val colors = LocalIncrioColors.current
+    val haptic = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -140,7 +141,10 @@ internal fun IncrioSwitchRow(
                 value = checked,
                 enabled = enabled,
                 role = Role.Switch,
-                onValueChange = onCheckedChange
+                onValueChange = { next ->
+                    IncrioMotion.performTick(haptic)
+                    onCheckedChange(next)
+                }
             )
             .padding(horizontal = Layout.Space.lg, vertical = Layout.Space.sm),
         verticalAlignment = Alignment.CenterVertically,

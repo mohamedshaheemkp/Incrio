@@ -1,7 +1,13 @@
 package com.incrio.app.ui.screens
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +63,7 @@ import com.incrio.app.ui.components.IncrioNavRow
 import com.incrio.app.ui.components.IncrioSegmentedControl
 import com.incrio.app.ui.components.IncrioSwitchRow
 import com.incrio.app.ui.components.WidgetThemeSwatchRow
+import com.incrio.app.ui.theme.IncrioMotion
 import com.incrio.app.ui.theme.Layout
 import com.incrio.app.ui.theme.LocalIncrioColors
 import com.incrio.app.widget.WidgetThemePresets
@@ -216,78 +223,131 @@ private fun WidgetTilePreview(
     isDoneToday: Boolean
 ) {
     val presetPalette = WidgetThemePresets.resolve(row.themeId, contrast)
-    val reducedMotion = com.incrio.app.ui.theme.IncrioMotion.rememberReducedMotion()
-    val padding = if (bucket == PreviewBucket.Large) Layout.Widget.squarePadding else Layout.Widget.compactPadding
+    val reducedMotion = IncrioMotion.rememberReducedMotion()
+    val targetPadding = if (bucket == PreviewBucket.Large) Layout.Widget.squarePadding else Layout.Widget.compactPadding
     val showName = row.showLabel && bucket != PreviewBucket.Small
     val showStatus = bucket == PreviewBucket.Large && row.showLabel
 
+    val previewWidth by animateDpAsState(
+        targetValue = bucket.widthDp.dp,
+        animationSpec = IncrioMotion.sizeDpSpec(reducedMotion),
+        label = "previewWidth"
+    )
+    val previewHeight by animateDpAsState(
+        targetValue = bucket.heightDp.dp,
+        animationSpec = IncrioMotion.sizeDpSpec(reducedMotion),
+        label = "previewHeight"
+    )
+    val previewPadding by animateDpAsState(
+        targetValue = targetPadding,
+        animationSpec = IncrioMotion.sizeDpSpec(reducedMotion),
+        label = "previewPadding"
+    )
+    val surfaceColor by animateColorAsState(
+        targetValue = presetPalette.surface,
+        animationSpec = IncrioMotion.colorSpec(reducedMotion),
+        label = "previewSurface"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = presetPalette.border,
+        animationSpec = IncrioMotion.colorSpec(reducedMotion),
+        label = "previewBorder"
+    )
+    val countColor by animateColorAsState(
+        targetValue = presetPalette.count,
+        animationSpec = IncrioMotion.colorSpec(reducedMotion),
+        label = "previewCount"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = presetPalette.label,
+        animationSpec = IncrioMotion.colorSpec(reducedMotion),
+        label = "previewLabel"
+    )
+    val doneColor by animateColorAsState(
+        targetValue = presetPalette.doneAccent,
+        animationSpec = IncrioMotion.colorSpec(reducedMotion),
+        label = "previewDone"
+    )
+    val counterHeight by animateDpAsState(
+        targetValue = if (bucket == PreviewBucket.Large) 52.dp else 36.dp,
+        animationSpec = IncrioMotion.sizeDpSpec(reducedMotion),
+        label = "previewCounterHeight"
+    )
+    val visDur = IncrioMotion.durationMs(180, reducedMotion)
+
     Surface(
-        modifier = Modifier
-            .then(
-                if (reducedMotion) Modifier
-                else Modifier.animateContentSize(
-                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 360f)
-                )
-            )
-            .size(width = bucket.widthDp.dp, height = bucket.heightDp.dp),
-        color = presetPalette.surface,
+        modifier = Modifier.size(width = previewWidth, height = previewHeight),
+        color = surfaceColor,
         shape = RoundedCornerShape(Layout.Widget.fallbackRadius),
-        border = BorderStroke(Layout.Stroke.hairline, presetPalette.border)
+        border = BorderStroke(Layout.Stroke.hairline, borderColor)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(previewPadding),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (showName) {
-                Text(
-                    text = row.trackerName.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = presetPalette.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(Layout.Widget.labelGap))
+            AnimatedVisibility(
+                visible = showName,
+                enter = fadeIn(tween(visDur)) + expandVertically(tween(visDur)),
+                exit = fadeOut(tween(visDur / 2)) + shrinkVertically(tween(visDur))
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = row.trackerName.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = labelColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(Layout.Widget.labelGap))
+                }
             }
 
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 IncrioDotMatrixCounter(
                     count = row.count,
-                    dotColor = presetPalette.count,
-                    maxHeight = if (bucket == PreviewBucket.Large) 52.dp else 36.dp,
+                    dotColor = countColor,
+                    maxHeight = counterHeight,
                     minPitch = 3.dp,
+                    isDoneAccent = isDoneToday,
                     contentAlignment = Alignment.Center
                 )
             }
 
-            if (showStatus) {
-                Spacer(modifier = Modifier.height(Layout.Widget.labelGap))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    if (isDoneToday) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_check),
-                            contentDescription = null,
-                            tint = presetPalette.doneAccent,
-                            modifier = Modifier.size(14.dp)
+            AnimatedVisibility(
+                visible = showStatus,
+                enter = fadeIn(tween(visDur)) + expandVertically(tween(visDur)),
+                exit = fadeOut(tween(visDur / 2)) + shrinkVertically(tween(visDur))
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(modifier = Modifier.height(Layout.Widget.labelGap))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (isDoneToday) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_check),
+                                contentDescription = null,
+                                tint = doneColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(Layout.Space.xxs))
+                        }
+                        Text(
+                            text = when {
+                                isDoneToday -> "DONE TODAY"
+                                row.mode == CountingMode.DAILY -> "DAILY"
+                                else -> "FREQUENCY"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isDoneToday) doneColor else labelColor,
+                            maxLines = 1
                         )
-                        Spacer(modifier = Modifier.width(Layout.Space.xxs))
                     }
-                    Text(
-                        text = when {
-                            isDoneToday -> "DONE TODAY"
-                            row.mode == CountingMode.DAILY -> "DAILY"
-                            else -> "FREQUENCY"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isDoneToday) presetPalette.doneAccent else presetPalette.label,
-                        maxLines = 1
-                    )
                 }
             }
         }

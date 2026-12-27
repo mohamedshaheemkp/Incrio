@@ -13,6 +13,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -58,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -86,6 +94,7 @@ import com.incrio.app.ui.components.IncrioSwitchRow
 import com.incrio.app.ui.components.IncrioTextField
 import com.incrio.app.ui.components.WidgetThemeSwatchRow
 import com.incrio.app.ui.theme.AppearancePolicy
+import com.incrio.app.ui.theme.IncrioMotion
 import com.incrio.app.ui.theme.IncrioTheme
 import com.incrio.app.ui.theme.Layout
 import com.incrio.app.ui.theme.LocalIncrioColors
@@ -207,6 +216,8 @@ private fun WidgetConfigScreen(
     var selectedThemeId by remember { mutableStateOf(WidgetThemePresets.OBSIDIAN_ID) }
     var showLabel by remember { mutableStateOf(true) }
     var isSaving by remember { mutableStateOf(false) }
+    val reducedMotion = IncrioMotion.rememberReducedMotion()
+    val haptic = LocalHapticFeedback.current
 
     LaunchedEffect(appWidgetId) {
         repository.ensureReady()
@@ -296,11 +307,18 @@ private fun WidgetConfigScreen(
                         .padding(Layout.Space.lg),
                     contentAlignment = Alignment.Center
                 ) {
+                    val animSurface by animateColorAsState(previewPalette.surface, IncrioMotion.colorSpec(reducedMotion), label = "cfgSurface")
+                    val animBorder by animateColorAsState(previewPalette.border, IncrioMotion.colorSpec(reducedMotion), label = "cfgBorder")
+                    val animCount by animateColorAsState(previewPalette.count, IncrioMotion.colorSpec(reducedMotion), label = "cfgCount")
+                    val animLabel by animateColorAsState(previewPalette.label, IncrioMotion.colorSpec(reducedMotion), label = "cfgLabel")
+                    val animDone by animateColorAsState(previewPalette.doneAccent, IncrioMotion.colorSpec(reducedMotion), label = "cfgDone")
+                    val visDur = IncrioMotion.durationMs(180, reducedMotion)
+
                     Surface(
                         modifier = Modifier.size(width = 180.dp, height = 180.dp),
-                        color = previewPalette.surface,
+                        color = animSurface,
                         shape = RoundedCornerShape(Layout.Widget.fallbackRadius),
-                        border = BorderStroke(Layout.Stroke.hairline, previewPalette.border)
+                        border = BorderStroke(Layout.Stroke.hairline, animBorder)
                     ) {
                         Column(
                             modifier = Modifier
@@ -309,51 +327,64 @@ private fun WidgetConfigScreen(
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            if (showLabel) {
-                                Text(
-                                    text = previewName.uppercase(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = previewPalette.label,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(modifier = Modifier.height(Layout.Widget.labelGap))
+                            AnimatedVisibility(
+                                visible = showLabel,
+                                enter = fadeIn(tween(visDur)) + expandVertically(tween(visDur)),
+                                exit = fadeOut(tween(visDur / 2)) + shrinkVertically(tween(visDur))
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = previewName.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = animLabel,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Spacer(modifier = Modifier.height(Layout.Widget.labelGap))
+                                }
                             }
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 IncrioDotMatrixCounter(
                                     count = previewCount,
-                                    dotColor = previewPalette.count,
+                                    dotColor = animCount,
                                     maxHeight = 48.dp,
                                     minPitch = 3.dp,
+                                    isDoneAccent = previewDoneToday,
                                     contentAlignment = Alignment.Center
                                 )
                             }
-                            if (showLabel) {
-                                Spacer(modifier = Modifier.height(Layout.Widget.labelGap))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    if (previewDoneToday) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_check),
-                                            contentDescription = null,
-                                            tint = previewPalette.doneAccent,
-                                            modifier = Modifier.size(14.dp)
+                            AnimatedVisibility(
+                                visible = showLabel,
+                                enter = fadeIn(tween(visDur)) + expandVertically(tween(visDur)),
+                                exit = fadeOut(tween(visDur / 2)) + shrinkVertically(tween(visDur))
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Spacer(modifier = Modifier.height(Layout.Widget.labelGap))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        if (previewDoneToday) {
+                                            Icon(
+                                                painter = painterResource(id = R.drawable.ic_check),
+                                                contentDescription = null,
+                                                tint = animDone,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(Layout.Space.xxs))
+                                        }
+                                        Text(
+                                            text = when {
+                                                previewDoneToday -> "DONE TODAY"
+                                                previewMode == CountingMode.DAILY -> "DAILY"
+                                                else -> "FREQUENCY"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (previewDoneToday) animDone else animLabel,
+                                            maxLines = 1
                                         )
-                                        Spacer(modifier = Modifier.width(Layout.Space.xxs))
                                     }
-                                    Text(
-                                        text = when {
-                                            previewDoneToday -> "DONE TODAY"
-                                            previewMode == CountingMode.DAILY -> "DAILY"
-                                            else -> "FREQUENCY"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (previewDoneToday) previewPalette.doneAccent else previewPalette.label,
-                                        maxLines = 1
-                                    )
                                 }
                             }
                         }
@@ -389,7 +420,10 @@ private fun WidgetConfigScreen(
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = Layout.Size.fieldMin)
                                 .clickable(enabled = !isSaving, role = Role.RadioButton) {
-                                    selectedTrackerId = tracker.id
+                                    if (!isSelected) {
+                                        IncrioMotion.performTick(haptic)
+                                        selectedTrackerId = tracker.id
+                                    }
                                 }
                                 .padding(horizontal = Layout.Space.lg, vertical = Layout.Space.sm),
                             verticalAlignment = Alignment.CenterVertically,

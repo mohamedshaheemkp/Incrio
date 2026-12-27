@@ -13,7 +13,7 @@ import com.incrio.app.domain.CountingMode
 import com.incrio.app.domain.DailyModePolicy
 import com.incrio.app.domain.EventType
 import com.incrio.app.domain.TrackerRules
-import com.incrio.app.poc.DoubleTapDetector
+import com.incrio.app.widget.DoubleTapDetector
 import com.incrio.app.widget.WidgetThemePresets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +25,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 data class TapActionResult(
     val incremented: Boolean,
-    val widgetState: BoundWidgetRow?
+    val widgetState: BoundWidgetRow?,
+    val previousCount: Int? = null
 )
 
 data class TrackerMutationResult(
@@ -178,15 +179,6 @@ class TrackerRepository internal constructor(
         return created
     }
 
-    suspend fun syncPlacedWidgets(activeWidgetIds: List<Int>) {
-        ensureReady()
-        activeWidgetIds.filter { it > 0 }.forEach { id ->
-            if (bindingDao.getByWidgetId(id) == null) {
-                getOrInitWidget(id)
-            }
-        }
-    }
-
     suspend fun handleWidgetTap(
         appWidgetId: Int,
         currentElapsedMs: Long,
@@ -238,7 +230,7 @@ class TrackerRepository internal constructor(
                 todayLocalDate = today
             )
             if (!outcome.applied) {
-                return@withTransaction bound to false
+                return@withTransaction Triple(bound, false, tracker.count)
             }
             trackerDao.update(
                 tracker.copy(
@@ -259,15 +251,19 @@ class TrackerRepository internal constructor(
                     sourceWidgetId = appWidgetId
                 )
             )
-            bound.copy(
-                count = outcome.newCount,
-                lastIncrementLocalDate = outcome.newLastIncrementLocalDate
-            ) to true
+            Triple(
+                bound.copy(
+                    count = outcome.newCount,
+                    lastIncrementLocalDate = outcome.newLastIncrementLocalDate
+                ),
+                true,
+                tracker.count
+            )
         } ?: return TapActionResult(incremented = false, widgetState = null)
 
-        val (row, applied) = persisted
+        val (row, applied, prevCount) = persisted
         publishTrackerRow(row)
-        return TapActionResult(incremented = applied, widgetState = row)
+        return TapActionResult(incremented = applied, widgetState = row, previousCount = prevCount)
     }
 
     suspend fun incrementTracker(

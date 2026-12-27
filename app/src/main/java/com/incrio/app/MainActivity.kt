@@ -20,6 +20,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -345,10 +347,12 @@ private fun IncrioAppRoot(
                 val fadeSpec = IncrioMotion.fadeSpec(reducedMotion)
                 val slideIn = slideInHorizontally(offsetSpec) { width ->
                     if (forward) width else -width / 4
-                } + fadeIn(fadeSpec, initialAlpha = if (forward) 0.96f else 0.72f)
+                } + fadeIn(fadeSpec, initialAlpha = if (forward) 0.96f else 0.72f) +
+                    scaleIn(fadeSpec, initialScale = if (forward) 1f else 0.97f)
                 val slideOut = slideOutHorizontally(offsetSpec) { width ->
                     if (forward) -width / 4 else width
-                } + fadeOut(fadeSpec, targetAlpha = if (forward) 0.72f else 0.96f)
+                } + fadeOut(fadeSpec, targetAlpha = if (forward) 0.72f else 0.96f) +
+                    scaleOut(fadeSpec, targetScale = if (forward) 0.97f else 1f)
                 slideIn togetherWith slideOut
             },
             label = "navigation",

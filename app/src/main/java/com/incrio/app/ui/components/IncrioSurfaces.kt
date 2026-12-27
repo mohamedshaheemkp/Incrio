@@ -1,9 +1,13 @@
 package com.incrio.app.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -43,6 +47,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -236,13 +241,36 @@ internal fun IncrioNavRow(
     destructive: Boolean = false
 ) {
     val colors = LocalIncrioColors.current
+    val haptic = LocalHapticFeedback.current
+    val reducedMotion = IncrioMotion.rememberReducedMotion()
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val rowBg by animateColorAsState(
+        targetValue = if (pressed) colors.surfacePressed else Color.Transparent,
+        animationSpec = tween(IncrioMotion.durationMs(120, reducedMotion)),
+        label = "navRowBg"
+    )
+    val chevronOffset by animateDpAsState(
+        targetValue = if (pressed && !reducedMotion) 3.dp else 0.dp,
+        animationSpec = IncrioMotion.sizeDpSpec(reducedMotion),
+        label = "navChevron"
+    )
     val ink = if (destructive) colors.statusError else colors.textPrimary
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = Layout.Size.fieldMin)
-            .clickable(role = Role.Button, onClick = onClick)
+            .background(rowBg)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    IncrioMotion.performTick(haptic)
+                    onClick()
+                }
+            )
             .padding(horizontal = Layout.Space.lg, vertical = Layout.Space.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -281,7 +309,9 @@ internal fun IncrioNavRow(
                 painter = painterResource(id = R.drawable.ic_chevron_right),
                 contentDescription = null,
                 tint = colors.textTertiary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer { translationX = chevronOffset.toPx() }
             )
         }
     }

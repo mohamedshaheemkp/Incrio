@@ -46,6 +46,8 @@ import com.incrio.app.R
 import com.incrio.app.ui.theme.IncrioMotion
 import com.incrio.app.ui.theme.Layout
 import com.incrio.app.ui.theme.LocalIncrioColors
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * Quiet capsule badge used exclusively for Daily "Done" completion feedback.
@@ -129,8 +131,10 @@ internal fun IncrioDialog(
 
     LaunchedEffect(reducedMotion) {
         if (!reducedMotion) {
-            alpha.animateTo(1f, IncrioMotion.fadeSpec(false))
-            scale.animateTo(1f, IncrioMotion.counterPopSpec(false))
+            coroutineScope {
+                launch { alpha.animateTo(1f, IncrioMotion.fadeSpec(false)) }
+                launch { scale.animateTo(1f, IncrioMotion.counterPopSpec(false)) }
+            }
         }
     }
 
@@ -236,10 +240,14 @@ private fun IncrioSnackbar(
     val colors = LocalIncrioColors.current
     val reducedMotion = IncrioMotion.rememberReducedMotion()
     val alpha = remember(data, reducedMotion) { Animatable(if (reducedMotion) 1f else 0f) }
+    val offsetY = remember(data, reducedMotion) { Animatable(if (reducedMotion) 0f else 28f) }
 
     LaunchedEffect(data, reducedMotion) {
         if (!reducedMotion) {
-            alpha.animateTo(1f, IncrioMotion.fadeSpec(false))
+            coroutineScope {
+                launch { alpha.animateTo(1f, IncrioMotion.fadeSpec(false)) }
+                launch { offsetY.animateTo(0f, IncrioMotion.entranceSpringSpec(false)) }
+            }
         }
     }
 
@@ -247,7 +255,10 @@ private fun IncrioSnackbar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Layout.Space.lg, vertical = Layout.Space.sm)
-            .graphicsLayer { this.alpha = alpha.value },
+            .graphicsLayer {
+                this.alpha = alpha.value
+                translationY = offsetY.value
+            },
         color = colors.actionPrimary,
         shape = CircleShape
     ) {

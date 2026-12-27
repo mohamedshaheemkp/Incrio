@@ -1,8 +1,7 @@
-package com.incrio.app.poc
+package com.incrio.app.widget
 
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.incrio.app.widget.WidgetPulseState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -124,15 +123,27 @@ class WidgetLayoutPolicyTest {
     }
 
     @Test
-    fun widgetPulseState_staleTokenDoesNotClearNewerPulse() {
-        val first = WidgetPulseState.startPulse(appWidgetId = 9001)
-        assertTrue(WidgetPulseState.isPulsing(9001))
+    fun widgetWaveState_staleTokenDoesNotOverrideNewerWave() {
+        val first = WidgetWaveState.startWave(
+            appWidgetId = 9001,
+            oldCount = 24,
+            newCount = 25,
+            isDoneAccent = false
+        )
+        assertTrue(WidgetWaveState.currentWave(9001) != null)
+        assertTrue(WidgetWaveState.updateProgress(9001, first, 0.33f))
 
-        val second = WidgetPulseState.startPulse(appWidgetId = 9001)
-        assertFalse(WidgetPulseState.finishPulse(9001, first))
-        assertTrue(WidgetPulseState.isPulsing(9001))
+        val second = WidgetWaveState.startWave(
+            appWidgetId = 9001,
+            oldCount = 25,
+            newCount = 26,
+            isDoneAccent = false
+        )
+        assertFalse(WidgetWaveState.updateProgress(9001, first, 0.66f))
+        assertFalse(WidgetWaveState.finishWave(9001, first))
+        assertEquals(26, WidgetWaveState.currentWave(9001)?.newCount)
 
-        assertTrue(WidgetPulseState.finishPulse(9001, second))
-        assertFalse(WidgetPulseState.isPulsing(9001))
+        assertTrue(WidgetWaveState.finishWave(9001, second))
+        assertTrue(WidgetWaveState.currentWave(9001) == null)
     }
 }

@@ -1,4 +1,4 @@
-package com.incrio.app.poc
+package com.incrio.app.widget
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -35,8 +35,8 @@ internal data class WidgetLayoutSpec(
 
 /**
  * Pure sizing and legibility model for responsive Glance widgets.
- * Mirrors design/color-foundations/widget-model.js: drops optional text before
- * the completion check or count, and falls back to single-line text below 4 dp pitch.
+ * Drops optional text before the completion check or count, and falls back to
+ * single-line text below a 4 dp dot pitch.
  */
 internal object WidgetLayoutPolicy {
 

@@ -2,7 +2,10 @@ package com.incrio.app.ui.theme
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.os.Build
 import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -16,7 +19,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 
 /**
@@ -62,6 +69,28 @@ internal object IncrioMotion {
     fun entranceSpringSpec(reducedMotion: Boolean): FiniteAnimationSpec<Float> =
         if (reducedMotion) tween(INSTANT_MS)
         else spring(dampingRatio = 0.78f, stiffness = 360f)
+
+    fun colorSpec(reducedMotion: Boolean): FiniteAnimationSpec<Color> =
+        tween(durationMillis = durationMs(COLOR_MS, reducedMotion), easing = emphasizedDecel)
+
+    fun sizeDpSpec(reducedMotion: Boolean): FiniteAnimationSpec<Dp> =
+        if (reducedMotion) tween(INSTANT_MS)
+        else spring(dampingRatio = 0.80f, stiffness = 380f)
+
+    /** Subtle selection tick for switches, segments, swatches, and navigation rows. */
+    fun performTick(haptic: HapticFeedback) {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
+    /** Crisp confirmation pulse for meaningful state commits (+1, Daily Done). */
+    fun performConfirm(view: View) {
+        val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            HapticFeedbackConstants.CONFIRM
+        } else {
+            HapticFeedbackConstants.VIRTUAL_KEY
+        }
+        view.performHapticFeedback(constant)
+    }
 
     /** Calm ambient breathing factor (0..1) for subtle hardware-like backlit accents. */
     @Composable

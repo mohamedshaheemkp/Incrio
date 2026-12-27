@@ -104,6 +104,9 @@ internal fun TrackersHomeScreen(
 ) {
     val colors = LocalIncrioColors.current
     val fontScale = LocalDensity.current.fontScale
+    val reducedMotion = IncrioMotion.rememberReducedMotion()
+    val scope = rememberCoroutineScope()
+    val syncRotation = remember { Animatable(0f) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
@@ -141,7 +144,19 @@ internal fun TrackersHomeScreen(
                     IncrioCircleIconButton(
                         iconRes = R.drawable.ic_sync,
                         contentDescription = "Sync widgets",
-                        onClick = onSync
+                        onClick = {
+                            if (!reducedMotion) {
+                                scope.launch {
+                                    syncRotation.snapTo(0f)
+                                    syncRotation.animateTo(
+                                        targetValue = 360f,
+                                        animationSpec = tween(520, easing = IncrioMotion.emphasizedDecel)
+                                    )
+                                }
+                            }
+                            onSync()
+                        },
+                        modifier = Modifier.graphicsLayer { rotationZ = syncRotation.value }
                     )
                     IncrioCircleIconButton(
                         iconRes = R.drawable.ic_settings,

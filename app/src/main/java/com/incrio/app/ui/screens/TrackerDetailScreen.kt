@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -220,12 +221,16 @@ internal fun TrackerDetailScreen(
             val reducedMotion = IncrioMotion.rememberReducedMotion()
             val pulse = IncrioMotion.rememberAmbientPulse(reducedMotion)
             val tapFlash = remember { Animatable(0f) }
+            var lastObservedCount by remember { mutableIntStateOf(tracker.count) }
             val isDark = colors.surfaceCanvas.luminance() < 0.25f
 
             LaunchedEffect(tracker.count) {
-                if (!reducedMotion && tracker.count > 0) {
-                    tapFlash.snapTo(1f)
-                    tapFlash.animateTo(0f, tween(520, easing = IncrioMotion.emphasizedDecel))
+                if (tracker.count != lastObservedCount) {
+                    lastObservedCount = tracker.count
+                    if (!reducedMotion) {
+                        tapFlash.snapTo(1f)
+                        tapFlash.animateTo(0f, tween(520, easing = IncrioMotion.emphasizedDecel))
+                    }
                 }
             }
 

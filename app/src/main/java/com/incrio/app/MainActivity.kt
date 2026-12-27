@@ -18,14 +18,15 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
@@ -76,6 +77,7 @@ import com.incrio.app.ui.screens.WidgetSettingsScreen
 import com.incrio.app.ui.theme.AppearancePolicy
 import com.incrio.app.ui.theme.IncrioMotion
 import com.incrio.app.ui.theme.IncrioTheme
+import com.incrio.app.ui.theme.LocalIncrioColors
 import com.incrio.app.ui.theme.ResolvedAppearance
 import com.incrio.app.ui.theme.isSystemIncreasedContrast
 import com.incrio.app.ui.theme.palette
@@ -339,27 +341,40 @@ private fun IncrioAppRoot(
             )
         }
     ) { innerPadding ->
+        val canvasColor = LocalIncrioColors.current.surfaceCanvas
         AnimatedContent(
             targetState = currentDestination,
             transitionSpec = {
                 val forward = targetState.depth >= initialState.depth
                 val offsetSpec = IncrioMotion.navOffsetSpec(reducedMotion)
-                val fadeSpec = IncrioMotion.fadeSpec(reducedMotion)
-                val slideIn = slideInHorizontally(offsetSpec) { width ->
-                    if (forward) width else -width / 4
-                } + fadeIn(fadeSpec, initialAlpha = if (forward) 0.96f else 0.72f) +
-                    scaleIn(fadeSpec, initialScale = if (forward) 1f else 0.97f)
-                val slideOut = slideOutHorizontally(offsetSpec) { width ->
-                    if (forward) -width / 4 else width
-                } + fadeOut(fadeSpec, targetAlpha = if (forward) 0.72f else 0.96f) +
-                    scaleOut(fadeSpec, targetScale = if (forward) 0.97f else 1f)
-                slideIn togetherWith slideOut
+                val alphaSpec = IncrioMotion.navAlphaSpec(reducedMotion)
+                val enter = if (forward) {
+                    slideInHorizontally(offsetSpec) { width -> width }
+                } else {
+                    slideInHorizontally(offsetSpec) { width -> -width / 4 } +
+                        fadeIn(alphaSpec, initialAlpha = 0.86f)
+                }
+                val exit = if (forward) {
+                    slideOutHorizontally(offsetSpec) { width -> -width / 4 } +
+                        fadeOut(alphaSpec, targetAlpha = 0.86f)
+                } else {
+                    slideOutHorizontally(offsetSpec) { width -> width }
+                }
+                (enter togetherWith exit)
+                    .apply { targetContentZIndex = if (forward) 1f else -1f }
+                    .using(SizeTransform(clip = false))
             },
             label = "navigation",
             modifier = Modifier
                 .fillMaxSize()
+                .background(canvasColor)
                 .padding(innerPadding)
         ) { destination ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(canvasColor)
+            ) {
             when (destination) {
                 IncrioDestination.Home -> {
                     TrackersHomeScreen(
@@ -528,6 +543,7 @@ private fun IncrioAppRoot(
                         onBack = ::popDestination
                     )
                 }
+            }
             }
         }
     }

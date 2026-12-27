@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.IntOffset
  */
 internal object IncrioMotion {
     const val INSTANT_MS = 0
-    const val NAV_MS = 380
+    const val NAV_MS = 320
     const val FADE_MS = 260
     const val COLOR_MS = 240
     const val PILL_MS = 260
@@ -51,6 +51,10 @@ internal object IncrioMotion {
         tween(durationMillis = durationMs(FADE_MS, reducedMotion), easing = emphasizedDecel)
 
     fun navOffsetSpec(reducedMotion: Boolean): FiniteAnimationSpec<IntOffset> =
+        if (reducedMotion) tween(INSTANT_MS)
+        else tween(durationMillis = NAV_MS, easing = emphasizedDecel)
+
+    fun navAlphaSpec(reducedMotion: Boolean): FiniteAnimationSpec<Float> =
         if (reducedMotion) tween(INSTANT_MS)
         else tween(durationMillis = NAV_MS, easing = emphasizedDecel)
 

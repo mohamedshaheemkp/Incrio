@@ -336,11 +336,11 @@ private fun IncrioAppRoot(
                 val offsetSpec = IncrioMotion.navOffsetSpec(reducedMotion)
                 val fadeSpec = IncrioMotion.fadeSpec(reducedMotion)
                 val slideIn = slideInHorizontally(offsetSpec) { width ->
-                    if (forward) width / 5 else -width / 5
-                } + fadeIn(fadeSpec)
+                    if (forward) width else -width / 4
+                } + fadeIn(fadeSpec, initialAlpha = if (forward) 0.96f else 0.72f)
                 val slideOut = slideOutHorizontally(offsetSpec) { width ->
-                    if (forward) -width / 6 else width / 5
-                } + fadeOut(fadeSpec)
+                    if (forward) -width / 4 else width
+                } + fadeOut(fadeSpec, targetAlpha = if (forward) 0.72f else 0.96f)
                 slideIn togetherWith slideOut
             },
             label = "navigation",

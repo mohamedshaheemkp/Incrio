@@ -1,5 +1,8 @@
 package com.incrio.app.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +27,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -34,10 +37,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +67,7 @@ import com.incrio.app.ui.components.IncrioPrimaryButton
 import com.incrio.app.ui.components.IncrioSecondaryButton
 import com.incrio.app.ui.components.IncrioStatusBadge
 import com.incrio.app.ui.components.IncrioTertiaryButton
+import com.incrio.app.ui.theme.IncrioMotion
 import com.incrio.app.ui.theme.Layout
 import com.incrio.app.ui.theme.LocalIncrioColors
 
@@ -156,11 +167,23 @@ internal fun TrackersHomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(gridSpec.gap),
                         verticalArrangement = Arrangement.spacedBy(gridSpec.gap)
                     ) {
-                        items(activeWidgets, key = { it.appWidgetId }) { row ->
+                        itemsIndexed(activeWidgets, key = { _, it -> it.appWidgetId }) { index, row ->
+                            val reducedMotion = IncrioMotion.rememberReducedMotion()
+                            val reveal = remember(row.appWidgetId) { Animatable(if (reducedMotion) 1f else 0f) }
+                            LaunchedEffect(row.appWidgetId, reducedMotion) {
+                                if (!reducedMotion) {
+                                    delay((index.coerceAtMost(6) * IncrioMotion.STAGGER_STEP_MS).toLong())
+                                    reveal.animateTo(1f, IncrioMotion.entranceSpringSpec(false))
+                                }
+                            }
                             TrackerSummaryCard(
                                 row = row,
                                 todayLocalDate = todayLocalDate,
-                                onClick = { onOpenTracker(row.appWidgetId) }
+                                onClick = { onOpenTracker(row.appWidgetId) },
+                                modifier = Modifier.graphicsLayer {
+                                    alpha = reveal.value
+                                    translationY = (1f - reveal.value) * 28f
+                                }
                             )
                         }
                         item {
@@ -201,14 +224,15 @@ internal fun TrackersHomeScreen(
 private fun TrackerSummaryCard(
     row: BoundWidgetRow,
     todayLocalDate: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalIncrioColors.current
     val isDoneToday = row.mode == CountingMode.DAILY &&
         !DailyModePolicy.canIncrement(row.mode, row.lastIncrementLocalDate, todayLocalDate)
 
     IncrioCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         padding = Layout.Space.lg,
         onClick = onClick
     ) {
@@ -263,7 +287,7 @@ private fun TrackerSummaryCard(
             }
             Text(
                 text = if (row.mode == CountingMode.DAILY) "days" else "times",
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 color = colors.textTertiary
             )
         }
@@ -277,27 +301,45 @@ private fun EmptyTrackersView(
     bottomPadding: androidx.compose.ui.unit.Dp
 ) {
     val colors = LocalIncrioColors.current
+    val reducedMotion = IncrioMotion.rememberReducedMotion()
+    val pulse = IncrioMotion.rememberAmbientPulse(reducedMotion)
+    val glowAlpha = if (colors.surfaceCanvas.luminance() < 0.25f) {
+        0.10f + pulse * 0.08f
+    } else {
+        0.06f + pulse * 0.05f
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(top = 72.dp, bottom = bottomPadding),
+            .padding(top = 64.dp, bottom = bottomPadding),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            modifier = Modifier.size(136.dp),
-            color = colors.widgetSurface,
-            shape = RoundedCornerShape(30.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    IncrioDotMatrixCounter(
-                        count = 0,
-                        dotColor = colors.widgetCount,
-                        maxHeight = 36.dp,
-                        minPitch = 3.dp,
-                        contentAlignment = Alignment.Center
+        Box(
+            modifier = Modifier
+                .size(184.dp)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(colors.brandGlow.copy(alpha = glowAlpha), Color.Transparent)
                     )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier.size(136.dp),
+                color = colors.widgetSurface,
+                shape = RoundedCornerShape(30.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        IncrioDotMatrixCounter(
+                            count = 0,
+                            dotColor = colors.widgetCount,
+                            maxHeight = 36.dp,
+                            minPitch = 3.dp,
+                            contentAlignment = Alignment.Center
+                        )
+                    }
                 }
             }
         }

@@ -7,10 +7,12 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
 import com.incrio.app.data.TrackerRepository
+import com.incrio.app.ui.theme.IncrioMotion
+import kotlinx.coroutines.delay
 
 /**
  * Evaluates widget taps per appWidgetId and refreshes only the affected widget
- * when a double-tap triggers an increment.
+ * with a subtle LED-like mint dot pulse + settle on confirmed double-taps.
  */
 class PocIncrementAction : ActionCallback {
     override suspend fun onAction(
@@ -25,8 +27,19 @@ class PocIncrementAction : ActionCallback {
             currentElapsedMs = nowElapsedMs
         )
 
-        if (result.incremented) {
-            IncrioPocWidget().update(context, glanceId)
+        if (!result.incremented) return
+
+        val widget = IncrioPocWidget()
+        if (IncrioMotion.isSystemReducedMotion(context)) {
+            widget.update(context, glanceId)
+            return
+        }
+
+        val token = WidgetPulseState.startPulse(appWidgetId)
+        widget.update(context, glanceId)
+        delay(WidgetPulseState.PULSE_DURATION_MS)
+        if (WidgetPulseState.finishPulse(appWidgetId, token)) {
+            widget.update(context, glanceId)
         }
     }
 }

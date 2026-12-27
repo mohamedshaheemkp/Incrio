@@ -27,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -58,6 +60,7 @@ internal fun IncrioButton(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val colors = LocalIncrioColors.current
+    val haptic = LocalHapticFeedback.current
     val reducedMotion = IncrioMotion.rememberReducedMotion()
     val pressed by interactionSource.collectIsPressedAsState()
 
@@ -96,7 +99,10 @@ internal fun IncrioButton(
     }
 
     Button(
-        onClick = onClick,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         enabled = enabled,
         shape = CircleShape,
         border = border,
@@ -184,10 +190,11 @@ internal fun IncrioCircleIconButton(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
     val colors = LocalIncrioColors.current
+    val haptic = LocalHapticFeedback.current
     val reducedMotion = IncrioMotion.rememberReducedMotion()
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled && !reducedMotion) 0.92f else 1f,
+        targetValue = if (pressed && enabled && !reducedMotion) IncrioMotion.ICON_PRESS_SCALE else 1f,
         animationSpec = IncrioMotion.pressScaleSpec(reducedMotion),
         label = "iconBtnScale"
     )
@@ -219,7 +226,10 @@ internal fun IncrioCircleIconButton(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            onClick = onClick,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
             enabled = enabled,
             shape = CircleShape,
             color = containerColor,

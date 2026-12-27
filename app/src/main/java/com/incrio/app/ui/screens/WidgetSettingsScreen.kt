@@ -1,6 +1,7 @@
 package com.incrio.app.ui.screens
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -194,13 +195,19 @@ private fun WidgetTilePreview(
     isDoneToday: Boolean
 ) {
     val colors = LocalIncrioColors.current
+    val reducedMotion = com.incrio.app.ui.theme.IncrioMotion.rememberReducedMotion()
     val padding = if (bucket == PreviewBucket.Large) Layout.Widget.squarePadding else Layout.Widget.compactPadding
     val showName = row.showLabel && bucket != PreviewBucket.Small
     val showStatus = bucket == PreviewBucket.Large && row.showLabel
 
     Surface(
         modifier = Modifier
-            .animateContentSize()
+            .then(
+                if (reducedMotion) Modifier
+                else Modifier.animateContentSize(
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 360f)
+                )
+            )
             .size(width = bucket.widthDp.dp, height = bucket.heightDp.dp),
         color = colors.widgetSurface,
         shape = RoundedCornerShape(Layout.Widget.fallbackRadius),

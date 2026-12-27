@@ -105,4 +105,17 @@ class WidgetLayoutPolicyTest {
         assertFalse(spec.showActivityLabel)
         assertTrue(spec.counterHeightDp >= 21.dp)
     }
+
+    @Test
+    fun widgetPulseState_staleTokenDoesNotClearNewerPulse() {
+        val first = WidgetPulseState.startPulse(appWidgetId = 9001)
+        assertTrue(WidgetPulseState.isPulsing(9001))
+
+        val second = WidgetPulseState.startPulse(appWidgetId = 9001)
+        assertFalse(WidgetPulseState.finishPulse(9001, first))
+        assertTrue(WidgetPulseState.isPulsing(9001))
+
+        assertTrue(WidgetPulseState.finishPulse(9001, second))
+        assertFalse(WidgetPulseState.isPulsing(9001))
+    }
 }

@@ -1,7 +1,7 @@
 # Progress Log — Incrio
 
-- **Current State:** Minimalist UI Redesign, Fluid Motion System, Repository Cleanup & **Concept A (Increment Block)** Brand Identity Complete (`feature/ui-implementation`)  
-- **On Device (`10AG25395N001RN`):** Debug APK installed cleanly (`com.incrio.app`, zero `AndroidRuntime:E` errors; old `com.incrio.app.testapp` removed).
+- **Current State:** Minimalist UI Redesign, Subtle Lumen Polish, iOS Fluid Motion & **Carved Bars** Brand Identity Complete (`0.2.1`, `versionCode=3`, `feature/ui-implementation`)  
+- **On Device (`10AG25395N001RN`):** Cleanly reinstalled (`com.incrio.app` `0.2.1`, `LaunchState: COLD`, `0` errors).
 
 ## Latest Verification
 
@@ -30,11 +30,20 @@
 - Added smooth forward/back `AnimatedContent` slide + fade navigation in `MainActivity.kt` and updated `LocalLifecycleOwner` to `androidx.lifecycle.compose.LocalLifecycleOwner`.
 - Deduplicated `TrackerRepository.getOrInitWidget` onto `getOrInitWidgetInTx`.
 
-### 4. Brand Redesign — Concept A (Increment Block)
-- Replaced legacy ascending-bar logo with **Concept A — Increment Block** (`incrio_symbol.xml` + live `Inter Bold` **`Incrio.`** lockup).
-- Updated adaptive launcher icon (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) with matte obsidian beveled blocks and soft backlit ice-mint channel & dot glow.
+### 4. Brand Identity — Carved Bars (`0.2.1`)
+- Updated [incrio_symbol.xml](../app/src/main/res/drawable/incrio_symbol.xml) to three bold rounded ascending bars + circular dot above the tallest bar, paired with live `Inter Medium` **`Incrio.`** lockup.
+- Updated adaptive launcher icon (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`) with matte charcoal bevels and directional bottom-right ice-mint backlit rim glow.
 - Removed obsolete `incrio_lockup.xml` and `incrio_wordmark.xml`.
-- Re-verified: `.\gradlew.bat testDebugUnitTest assembleDebug lintDebug` — **BUILD SUCCESSFUL** (`1m 12s`, `0` errors/warnings, `40` unit tests passed).
+- Verified: `.\gradlew.bat testDebugUnitTest assembleDebug` — **BUILD SUCCESSFUL** (`37s`, `40` unit tests passed, `0` warnings/errors).
+
+### 5. Brand Identity — Liquid Bars + Dot (iOS Liquid Glass Redesign)
+- Replaced **Carved Bars** drawables with **Liquid Bars + Dot** (`2:3:4` full-stadium ascending capsules + matching circular dot):
+  - `incrio_symbol.xml`: clean single-color flat silhouette for the in-app `Incrio.` lockup.
+  - `ic_launcher_background.xml`: deep obsidian matte diagonal base with soft radial ambient sheen.
+  - `ic_launcher_foreground.xml`: concentric iOS-style squircle Liquid Glass rims (`58×58dp` outer bezel, `54×54dp` inner frosted card inside the `66dp` safe zone), two recessed frosted dark-glass bars, and a luminous frosted silver-white/ice-mint `i` bar + hovering dot.
+  - `ic_launcher_monochrome.xml`: clean Android 13+ themed icon silhouette centered at `0.66` scale.
+- Updated [DESIGN.md](DESIGN.md).
+- Verified: `testDebugUnitTest` and `assembleDebug` passed with `0` drawable errors/warnings; `lintDebug` reported `1` pre-existing `SuspiciousIndentation` error in `TrackerDetailScreen.kt:210`.
 
 ## Archived Phase 2 / 10.8 Baselines
 - Prior release APK (`app-release.apk`, R8 + v2 signed): `2,565,108` bytes (`~2.45 MB`), cold launch `474 ms`, foreground PSS `101,965 KB`, cached background PSS `55,850 KB`, idle CPU `0.0%`, `0` background jobs/alarms.

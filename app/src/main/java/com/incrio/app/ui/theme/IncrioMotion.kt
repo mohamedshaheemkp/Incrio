@@ -4,32 +4,41 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 
 /**
- * Fluid motion physics inspired by Material 3 emphasized curves and iOS spring transitions.
- * Automatically collapses to instant updates when reduced motion / animator scale 0 is active.
+ * iOS-inspired fluid motion physics (Apple-calibrated cubic curve + damped springs).
+ * Collapses cleanly to 0 ms when reduced motion / animator duration scale 0 is active.
  */
 internal object IncrioMotion {
     const val INSTANT_MS = 0
-    const val NAV_MS = 300
-    const val FADE_MS = 220
-    const val PILL_MS = 240
-    const val COUNTER_MS = 180
-    const val PRESS_SCALE = 0.97f
+    const val NAV_MS = 380
+    const val FADE_MS = 260
+    const val COLOR_MS = 240
+    const val PILL_MS = 260
+    const val COUNTER_MS = 220
+    const val STAGGER_STEP_MS = 45
+    const val PRESS_SCALE = 0.965f
+    const val ICON_PRESS_SCALE = 0.88f
 
-    val emphasizedDecel = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    /** Signature iOS sheet/navigation glide curve: swift launch, velvety deceleration. */
+    val emphasizedDecel = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 
-    fun durationMs(baseMs: Int, reducedMotion: Boolean): Int {
-        return if (reducedMotion) INSTANT_MS else baseMs
-    }
+    fun durationMs(baseMs: Int, reducedMotion: Boolean): Int =
+        if (reducedMotion) INSTANT_MS else baseMs
 
     fun fadeSpec(reducedMotion: Boolean): FiniteAnimationSpec<Float> =
         tween(durationMillis = durationMs(FADE_MS, reducedMotion), easing = emphasizedDecel)
@@ -40,15 +49,36 @@ internal object IncrioMotion {
 
     fun pressScaleSpec(reducedMotion: Boolean): FiniteAnimationSpec<Float> =
         if (reducedMotion) tween(INSTANT_MS)
-        else spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium)
+        else spring(dampingRatio = 0.62f, stiffness = 480f)
 
     fun pillSpringSpec(reducedMotion: Boolean): FiniteAnimationSpec<Float> =
         if (reducedMotion) tween(INSTANT_MS)
-        else spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 420f)
+        else spring(dampingRatio = 0.82f, stiffness = 460f)
 
     fun counterPopSpec(reducedMotion: Boolean): FiniteAnimationSpec<Float> =
         if (reducedMotion) tween(INSTANT_MS)
-        else spring(dampingRatio = 0.58f, stiffness = Spring.StiffnessMediumLow)
+        else spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMediumLow)
+
+    fun entranceSpringSpec(reducedMotion: Boolean): FiniteAnimationSpec<Float> =
+        if (reducedMotion) tween(INSTANT_MS)
+        else spring(dampingRatio = 0.78f, stiffness = 360f)
+
+    /** Calm ambient breathing factor (0..1) for subtle hardware-like backlit accents. */
+    @Composable
+    fun rememberAmbientPulse(reducedMotion: Boolean): Float {
+        if (reducedMotion) return 0.5f
+        val transition = rememberInfiniteTransition(label = "ambientPulse")
+        val value by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulseAlpha"
+        )
+        return value
+    }
 
     fun isSystemReducedMotion(context: Context): Boolean {
         if (!ValueAnimator.areAnimatorsEnabled()) return true

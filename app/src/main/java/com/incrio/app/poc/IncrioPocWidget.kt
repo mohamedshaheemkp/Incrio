@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -57,6 +58,33 @@ import com.incrio.app.domain.TrackerRules
 import com.incrio.app.ui.theme.AppearancePolicy
 import com.incrio.app.ui.theme.Layout
 import com.incrio.app.ui.theme.palette
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Lightweight per-widget pulse token tracker for subtle LED-like feedback on confirmed double-taps.
+ * Ensures rapid taps never let a stale settle frame override a newer increment.
+ */
+internal object WidgetPulseState {
+    const val PULSE_DURATION_MS = 150L
+    const val PULSE_DOT_FILL_RATIO = 0.85f
+    val PULSE_COLOR = Color(0xFFC8FBE3)
+
+    private val sequence = AtomicLong(0L)
+    private val activeTokens = ConcurrentHashMap<Int, Long>()
+
+    fun startPulse(appWidgetId: Int): Long {
+        val token = sequence.incrementAndGet()
+        activeTokens[appWidgetId] = token
+        return token
+    }
+
+    fun finishPulse(appWidgetId: Int, token: Long): Boolean {
+        return activeTokens.remove(appWidgetId, token)
+    }
+
+    fun isPulsing(appWidgetId: Int): Boolean = activeTokens.containsKey(appWidgetId)
+}
 
 /**
  * Home-screen Glance widget backed by Room via TrackerRepository.
@@ -146,14 +174,22 @@ class IncrioPocWidget : GlanceAppWidget() {
             fontScale = config.fontScale
         )
 
+        val isPulsing = WidgetPulseState.isPulsing(row.appWidgetId)
         val bitmapProvider = if (spec.useTextFallback) {
             null
         } else {
             val digitMaskBitmap = DotMatrixRenderer.renderCounter(
                 value = row.count,
-                dotColor = AndroidColor.WHITE
+                dotColor = AndroidColor.WHITE,
+                dotFillRatio = if (isPulsing) WidgetPulseState.PULSE_DOT_FILL_RATIO else DotMatrixGlyphs.DOT_FILL_RATIO
             )
             ImageProvider(digitMaskBitmap)
+        }
+
+        val countProvider = if (isPulsing) {
+            ColorProvider(day = WidgetPulseState.PULSE_COLOR, night = WidgetPulseState.PULSE_COLOR)
+        } else {
+            ColorProvider(day = dayPalette.widgetCount, night = nightPalette.widgetCount)
         }
 
         WidgetContent(
@@ -163,7 +199,7 @@ class IncrioPocWidget : GlanceAppWidget() {
             bitmapProvider = bitmapProvider,
             surfaceColor = ColorProvider(day = dayPalette.widgetSurface, night = nightPalette.widgetSurface),
             labelColor = ColorProvider(day = dayPalette.widgetLabel, night = nightPalette.widgetLabel),
-            counterColor = ColorProvider(day = dayPalette.widgetCount, night = nightPalette.widgetCount)
+            counterColor = countProvider
         )
     }
 

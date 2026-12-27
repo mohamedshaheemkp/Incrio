@@ -29,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.incrio.app.R
@@ -108,9 +109,9 @@ internal fun AppearanceSettingsScreen(
                             color = colors.textPrimary
                         )
                         Text(
-                            text = "Live preview",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.textSecondary
+                            text = "LIVE PREVIEW",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            color = colors.textTertiary
                         )
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

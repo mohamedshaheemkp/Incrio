@@ -5,20 +5,31 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <!-- Deep obsidian matte base -->
-    <path
-        android:fillColor="#FF0C0D10"
-        android:pathData="M0,0h108v108H0Z" />
-    <!-- Noticeable soft backlit mint glow behind the carved channel -->
     <path android:pathData="M0,0h108v108H0Z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:centerX="50"
-                android:centerY="50"
+                android:startX="14"
+                android:startY="10"
+                android:endX="98"
+                android:endY="100"
+                android:type="linear">
+                <item android:color="#FF1E2126" android:offset="0" />
+                <item android:color="#FF111316" android:offset="0.52" />
+                <item android:color="#FF090A0C" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft cool ambient sheen rising softly behind the hero bar -->
+    <path android:pathData="M0,0h108v108H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="68"
+                android:centerY="64"
                 android:gradientRadius="46"
                 android:type="radial">
-                <item android:color="#FF284539" android:offset="0" />
-                <item android:color="#FF151E1B" android:offset="0.55" />
-                <item android:color="#FF0C0D10" android:offset="1" />
+                <item android:color="#2E86B8A8" android:offset="0" />
+                <item android:color="#12506A63" android:offset="0.45" />
+                <item android:color="#00090A0C" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>

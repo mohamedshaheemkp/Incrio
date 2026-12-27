@@ -17,7 +17,8 @@ object DotMatrixRenderer {
         val text: String,
         val dotColor: Int,
         val maxWidthPx: Int,
-        val maxHeightPx: Int
+        val maxHeightPx: Int,
+        val fillRatioHundredths: Int
     )
 
     private val cache = object : LinkedHashMap<CacheKey, Bitmap>(MAX_CACHED_BITMAPS, 0.75f, true) {
@@ -32,10 +33,12 @@ object DotMatrixRenderer {
         dotColor: Int,
         maxWidthPx: Int = 420,
         maxHeightPx: Int = 140,
-        minDigits: Int = 3
+        minDigits: Int = 3,
+        dotFillRatio: Float = DotMatrixGlyphs.DOT_FILL_RATIO
     ): Bitmap {
         val text = DotMatrixGlyphs.formatCounter(value = value, minDigits = minDigits)
-        val key = CacheKey(text, dotColor, maxWidthPx, maxHeightPx)
+        val clampedRatio = dotFillRatio.coerceIn(0.4f, 0.96f)
+        val key = CacheKey(text, dotColor, maxWidthPx, maxHeightPx, (clampedRatio * 100f).toInt())
         val existing = cache[key]
         if (existing != null && !existing.isRecycled) {
             return existing
@@ -59,7 +62,7 @@ object DotMatrixRenderer {
         }
 
         val cell = spec.cellSizePx
-        val radius = spec.dotRadiusPx
+        val radius = (cell * clampedRatio) / 2f
         val strideCols = DotMatrixGlyphs.COLS + DotMatrixGlyphs.DIGIT_GAP_COLS
 
         spec.text.forEachIndexed { digitIndex, char ->

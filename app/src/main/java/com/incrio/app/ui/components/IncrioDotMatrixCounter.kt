@@ -50,7 +50,7 @@ internal fun IncrioDotMatrixCounter(
 
     LaunchedEffect(safeCount, reducedMotion) {
         if (!reducedMotion) {
-            popScale.snapTo(1.06f)
+            popScale.snapTo(1.08f)
             popScale.animateTo(1f, IncrioMotion.counterPopSpec(false))
         }
     }

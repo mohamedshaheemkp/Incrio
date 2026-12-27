@@ -1,5 +1,8 @@
 package com.incrio.app.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,9 +39,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -63,6 +73,7 @@ import com.incrio.app.ui.components.IncrioSecondaryButton
 import com.incrio.app.ui.components.IncrioSegmentedControl
 import com.incrio.app.ui.components.IncrioStatusBadge
 import com.incrio.app.ui.components.IncrioTextField
+import com.incrio.app.ui.theme.IncrioMotion
 import com.incrio.app.ui.theme.Layout
 import com.incrio.app.ui.theme.LocalIncrioColors
 import kotlinx.coroutines.launch
@@ -182,6 +193,20 @@ internal fun TrackerDetailScreen(
 
             Spacer(modifier = Modifier.height(Layout.Space.md))
 
+            val reducedMotion = IncrioMotion.rememberReducedMotion()
+            val pulse = IncrioMotion.rememberAmbientPulse(reducedMotion)
+            val tapFlash = remember { Animatable(0f) }
+            val isDark = colors.surfaceCanvas.luminance() < 0.25f
+
+            LaunchedEffect(row.count) {
+                if (!reducedMotion && row.count > 0) {
+                    tapFlash.snapTo(1f)
+                    tapFlash.animateTo(0f, tween(520, easing = IncrioMotion.emphasizedDecel))
+                }
+            }
+
+            val haloAlpha = (if (isDark) 0.08f + pulse * 0.05f else 0.04f + pulse * 0.03f) + tapFlash.value * 0.14f
+
             IncrioCard(
                 modifier = Modifier.fillMaxWidth(),
                 padding = Layout.Space.xl,
@@ -200,24 +225,40 @@ internal fun TrackerDetailScreen(
                         done = isDoneToday
                     )
 
-                    Spacer(modifier = Modifier.height(Layout.Space.lg))
+                    Spacer(modifier = Modifier.height(Layout.Space.md))
 
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        IncrioDotMatrixCounter(
-                            count = row.count,
-                            dotColor = colors.textPrimary,
-                            maxHeight = 76.dp,
-                            minPitch = 4.dp,
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(Layout.Radius.card))
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        colors.brandGlow.copy(alpha = haloAlpha),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                            .padding(vertical = Layout.Space.md),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            IncrioDotMatrixCounter(
+                                count = row.count,
+                                dotColor = colors.textPrimary,
+                                maxHeight = 76.dp,
+                                minPitch = 4.dp,
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(Layout.Space.sm))
+                    Spacer(modifier = Modifier.height(Layout.Space.xs))
 
                     Text(
-                        text = if (row.mode == CountingMode.DAILY) "days completed" else "times logged",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = if (row.mode == CountingMode.DAILY) "DAYS COMPLETED" else "TIMES LOGGED",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                         color = colors.textTertiary
                     )
 

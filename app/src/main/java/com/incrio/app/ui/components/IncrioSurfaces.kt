@@ -36,8 +36,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
@@ -118,8 +120,8 @@ internal fun IncrioBrandMark(
                 Text(
                     text = "Incrio.",
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.04).em
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = (-0.025).em
                     ),
                     color = tint
                 )
@@ -166,11 +168,20 @@ internal fun IncrioCard(
         Modifier
     }
 
+    val isDark = colors.surfaceCanvas.luminance() < 0.25f
+    val borderBrush = Brush.verticalGradient(
+        colors = if (isDark) {
+            listOf(colors.textPrimary.copy(alpha = 0.14f), colors.borderHairline.copy(alpha = 0.65f))
+        } else {
+            listOf(colors.borderHairline.copy(alpha = 0.5f), colors.borderHairline)
+        }
+    )
+
     Surface(
         modifier = modifier.then(interactiveModifier),
         color = if (onClick != null && pressed) colors.surfaceSubtle else colors.surfaceCard,
         shape = shape,
-        border = BorderStroke(Layout.Stroke.hairline, colors.borderHairline)
+        border = BorderStroke(Layout.Stroke.hairline, borderBrush)
     ) {
         Column(modifier = Modifier.padding(padding), content = content)
     }
@@ -185,11 +196,19 @@ internal fun IncrioGroupedCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalIncrioColors.current
+    val isDark = colors.surfaceCanvas.luminance() < 0.25f
+    val borderBrush = Brush.verticalGradient(
+        colors = if (isDark) {
+            listOf(colors.textPrimary.copy(alpha = 0.12f), colors.borderHairline.copy(alpha = 0.65f))
+        } else {
+            listOf(colors.borderHairline.copy(alpha = 0.5f), colors.borderHairline)
+        }
+    )
     Surface(
         modifier = modifier,
         color = colors.surfaceCard,
         shape = RoundedCornerShape(Layout.Radius.card),
-        border = BorderStroke(Layout.Stroke.hairline, colors.borderHairline)
+        border = BorderStroke(Layout.Stroke.hairline, borderBrush)
     ) {
         Column(content = content)
     }

@@ -26,7 +26,7 @@ All colors live in [Tokens.kt](../app/src/main/java/com/incrio/app/ui/theme/Toke
 
 - **Typeface:** Bundled offline upright Inter variable font (`app/src/main/res/font/inter_variable.ttf`).
 - **Counters:** Shared `5×7` circular dot-matrix glyphs (`DotMatrixGlyphs` / `DotMatrixRenderer`) with `76%` dot fill ratio and `2`-column digit gaps. Zero-padded to at least 3 digits (`024`).
-- **Brand:** **Concept A — Increment Block** (`incrio_symbol.xml` + live `Incrio.` Inter Bold lockup) and matte beveled adaptive launcher icon with restrained ice-mint negative-space glow (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`).
+- **Brand:** **Liquid Bars + Dot** — three harmonic `2:3:4` full-stadium ascending capsules + matching circular dot (`incrio_symbol.xml` + live `Inter Medium` **`Incrio.`** lockup) and adaptive launcher icon featuring concentric iOS-style Liquid Glass squircle rims, two recessed frosted dark-glass bars, and a luminous silver-white/ice-mint `i` bar and dot (`ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`).
 
 ## 3. Fluid Motion (`IncrioMotion.kt`)
 

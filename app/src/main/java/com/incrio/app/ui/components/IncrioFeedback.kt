@@ -1,6 +1,13 @@
 package com.incrio.app.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,32 +57,40 @@ internal fun IncrioStatusBadge(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalIncrioColors.current
-    val bg = if (done) colors.statusDoneSurface else colors.surfaceSubtle
-    val ink = if (done) colors.statusDone else colors.textSecondary
+    val reducedMotion = IncrioMotion.rememberReducedMotion()
 
-    Surface(
-        modifier = modifier,
-        color = bg,
-        shape = CircleShape
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Layout.Space.xxs)
-        ) {
-            if (done) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = ink,
-                    modifier = Modifier.size(14.dp)
+    AnimatedContent(
+        targetState = Pair(label, done),
+        transitionSpec = {
+            val dur = IncrioMotion.durationMs(200, reducedMotion)
+            (fadeIn(tween(dur)) + scaleIn(tween(dur), initialScale = 0.86f)) togetherWith
+                (fadeOut(tween(dur / 2)) + scaleOut(tween(dur / 2), targetScale = 0.92f))
+        },
+        label = "statusBadge",
+        modifier = modifier
+    ) { (text, isDone) ->
+        val bg = if (isDone) colors.statusDoneSurface else colors.surfaceSubtle
+        val ink = if (isDone) colors.statusDone else colors.textSecondary
+        Surface(color = bg, shape = CircleShape) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Layout.Space.xxs)
+            ) {
+                if (isDone) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = ink,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ink
                 )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = ink
-            )
         }
     }
 }

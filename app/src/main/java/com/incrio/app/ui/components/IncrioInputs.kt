@@ -36,6 +36,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -186,6 +188,7 @@ internal fun <T> IncrioSegmentedControl(
     enabled: Boolean = true
 ) {
     val colors = LocalIncrioColors.current
+    val haptic = LocalHapticFeedback.current
     val reducedMotion = IncrioMotion.rememberReducedMotion()
     val selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     val trackPadding = 4.dp
@@ -202,7 +205,7 @@ internal fun <T> IncrioSegmentedControl(
         val segmentWidth = maxWidth / options.size.coerceAtLeast(1)
         val indicatorOffset by animateDpAsState(
             targetValue = segmentWidth * selectedIndex,
-            animationSpec = if (reducedMotion) tween(0) else spring(dampingRatio = 0.85f, stiffness = 420f),
+            animationSpec = if (reducedMotion) tween(0) else spring(dampingRatio = 0.82f, stiffness = 460f),
             label = "segmentOffset"
         )
 
@@ -236,7 +239,12 @@ internal fun <T> IncrioSegmentedControl(
                             selected = isSelected,
                             enabled = enabled,
                             role = Role.RadioButton,
-                            onClick = { onSelect(option) }
+                            onClick = {
+                                if (!isSelected) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelect(option)
+                                }
+                            }
                         ),
                     contentAlignment = Alignment.Center
                 ) {

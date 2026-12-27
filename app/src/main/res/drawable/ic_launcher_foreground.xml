@@ -4,68 +4,212 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Scaled cleanly to fill Android's 66x66 dp safe zone with crisp visual presence -->
+
+    <!-- Concentric iOS Liquid Glass outer squircle bezel (58x58dp, stays inside 72dp visible mask) -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M45,25 L63,25 C78,25 83,30 83,45 L83,63 C83,78 78,83 63,83 L45,83 C30,83 25,78 25,63 L25,45 C25,30 30,25 45,25 Z"
+        android:strokeWidth="1.1">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="25"
+                android:startY="25"
+                android:endX="83"
+                android:endY="83"
+                android:type="linear">
+                <item android:color="#CCFFFFFF" android:offset="0" />
+                <item android:color="#26FFFFFF" android:offset="0.28" />
+                <item android:color="#1AFFFFFF" android:offset="0.72" />
+                <item android:color="#B3E4FFF3" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner frosted glass squircle card (54x54dp, strictly inside 66dp safe zone) -->
+    <path
+        android:pathData="M45,27 L63,27 C76.5,27 81,31.5 81,45 L81,63 C81,76.5 76.5,81 63,81 L45,81 C31.5,81 27,76.5 27,63 L27,45 C27,31.5 31.5,27 45,27 Z"
+        android:strokeWidth="0.65">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="27"
+                android:startY="27"
+                android:endX="81"
+                android:endY="81"
+                android:type="linear">
+                <item android:color="#17FFFFFF" android:offset="0" />
+                <item android:color="#06FFFFFF" android:offset="0.48" />
+                <item android:color="#0F9AF0CB" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="27"
+                android:startY="27"
+                android:endX="81"
+                android:endY="81"
+                android:type="linear">
+                <item android:color="#47FFFFFF" android:offset="0" />
+                <item android:color="#12FFFFFF" android:offset="0.5" />
+                <item android:color="#4DE6FFF3" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Liquid Bars + Dot centered cleanly inside the inner glass squircle -->
     <group
         android:pivotX="50"
         android:pivotY="50"
-        android:scaleX="0.72"
-        android:scaleY="0.72"
+        android:scaleX="0.58"
+        android:scaleY="0.58"
         android:translateX="4"
         android:translateY="4">
-        <!-- Soft luminous backlit channel glow (Concept A signature) -->
+
+        <!-- Soft ambient shadows under recessed capsules -->
+        <path
+            android:fillColor="#66000000"
+            android:pathData="M18,72 A8,8 0 0,1 34,72 L34,80 A8,8 0 0,1 18,80 Z" />
+        <path
+            android:fillColor="#66000000"
+            android:pathData="M43,60 A8,8 0 0,1 59,60 L59,80 A8,8 0 0,1 43,80 Z" />
+
+        <!-- Subtle diffused backlit ice-mint glow around hero bar 3 + dot -->
         <path
             android:fillColor="@android:color/transparent"
-            android:pathData="M42.5,89 L42.5,67 C42.5,48 59.5,40 59.5,20 L59.5,11"
-            android:strokeWidth="13"
-            android:strokeColor="#559AEBC5"
-            android:strokeLineCap="round" />
+            android:pathData="M67,46 A8,8 0 0,1 83,46 L83,78 A8,8 0 0,1 67,78 Z"
+            android:strokeWidth="8"
+            android:strokeColor="#189AF0CB" />
         <path
             android:fillColor="@android:color/transparent"
-            android:pathData="M42.5,89 L42.5,67 C42.5,48 59.5,40 59.5,20 L59.5,11"
-            android:strokeWidth="6.2"
-            android:strokeColor="#FFF2FFF8"
-            android:strokeLineCap="round" />
+            android:pathData="M75,14 A8,8 0 1,0 75,30 A8,8 0 1,0 75,14 Z"
+            android:strokeWidth="8"
+            android:strokeColor="#189AF0CB" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M67,46 A8,8 0 0,1 83,46 L83,78 A8,8 0 0,1 67,78 Z"
+            android:strokeWidth="3.6"
+            android:strokeColor="#2CD6FCEE" />
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M75,14 A8,8 0 1,0 75,30 A8,8 0 1,0 75,14 Z"
+            android:strokeWidth="3.6"
+            android:strokeColor="#2CD6FCEE" />
 
-        <!-- Soft glow halo + bright luminous top-left dot -->
+        <!-- Bar 1 (recessed frosted dark-glass capsule) -->
         <path
-            android:fillColor="#559AEBC5"
-            android:pathData="M24,4 A18,18 0 1,0 24,40 A18,18 0 1,0 24,4 Z" />
-        <path
-            android:fillColor="#FFF5FFF9"
-            android:pathData="M24,10 A12,12 0 1,0 24,34 A12,12 0 1,0 24,10 Z" />
-
-        <!-- Left beveled matte graphite 'i' stem block -->
-        <path
-            android:pathData="M15,42 L33,42 Q37,42 37,46 L37,86 Q37,90 33,90 L15,90 Q11,90 11,86 L11,46 Q11,42 15,42 Z"
-            android:strokeWidth="1.5"
-            android:strokeColor="#807A8C84">
+            android:pathData="M17,70 A8,8 0 0,1 33,70 L33,78 A8,8 0 0,1 17,78 Z"
+            android:strokeWidth="1.2">
             <aapt:attr name="android:fillColor">
                 <gradient
-                    android:startX="11"
-                    android:startY="42"
-                    android:endX="37"
-                    android:endY="90"
+                    android:startX="17"
+                    android:startY="62"
+                    android:endX="33"
+                    android:endY="86"
                     android:type="linear">
-                    <item android:color="#FF3A3F45" android:offset="0" />
-                    <item android:color="#FF1E2024" android:offset="1" />
+                    <item android:color="#FF343941" android:offset="0" />
+                    <item android:color="#FF1E2228" android:offset="0.55" />
+                    <item android:color="#FF15181C" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="17"
+                    android:startY="62"
+                    android:endX="33"
+                    android:endY="86"
+                    android:type="linear">
+                    <item android:color="#88FFFFFF" android:offset="0" />
+                    <item android:color="#22FFFFFF" android:offset="0.52" />
+                    <item android:color="#66B8C8C2" android:offset="1" />
                 </gradient>
             </aapt:attr>
         </path>
 
-        <!-- Right beveled matte graphite ascending swept increment block -->
+        <!-- Bar 2 (recessed frosted dark-glass capsule, brighter step) -->
         <path
-            android:pathData="M68,10 L85,10 Q89,10 89,14 L89,86 Q89,90 85,90 L52,90 Q48,90 48,86 L48,74 C48,54 64,44 64,22 L64,14 Q64,10 68,10 Z"
-            android:strokeWidth="1.5"
-            android:strokeColor="#807A8C84">
+            android:pathData="M42,58 A8,8 0 0,1 58,58 L58,78 A8,8 0 0,1 42,78 Z"
+            android:strokeWidth="1.2">
             <aapt:attr name="android:fillColor">
                 <gradient
-                    android:startX="89"
-                    android:startY="10"
-                    android:endX="48"
-                    android:endY="90"
+                    android:startX="42"
+                    android:startY="50"
+                    android:endX="58"
+                    android:endY="86"
                     android:type="linear">
-                    <item android:color="#FF3E444B" android:offset="0" />
-                    <item android:color="#FF1D1F23" android:offset="1" />
+                    <item android:color="#FF404650" android:offset="0" />
+                    <item android:color="#FF242930" android:offset="0.55" />
+                    <item android:color="#FF181B20" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="42"
+                    android:startY="50"
+                    android:endX="58"
+                    android:endY="86"
+                    android:type="linear">
+                    <item android:color="#99FFFFFF" android:offset="0" />
+                    <item android:color="#29FFFFFF" android:offset="0.52" />
+                    <item android:color="#77C8DBD4" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Bar 3 (hero frosted luminous silver-white / ice-mint 'i' stem) -->
+        <path
+            android:pathData="M67,46 A8,8 0 0,1 83,46 L83,78 A8,8 0 0,1 67,78 Z"
+            android:strokeWidth="1.3">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="67"
+                    android:startY="38"
+                    android:endX="83"
+                    android:endY="86"
+                    android:type="linear">
+                    <item android:color="#FFF5FAF8" android:offset="0" />
+                    <item android:color="#FFD8EAE4" android:offset="0.58" />
+                    <item android:color="#FFB6CFC6" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="67"
+                    android:startY="38"
+                    android:endX="83"
+                    android:endY="86"
+                    android:type="linear">
+                    <item android:color="#FFFFFFFF" android:offset="0" />
+                    <item android:color="#A6FFFFFF" android:offset="0.55" />
+                    <item android:color="#FFF0FFF8" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Hovering frosted luminous dot completing the 'i' -->
+        <path
+            android:pathData="M75,14 A8,8 0 1,0 75,30 A8,8 0 1,0 75,14 Z"
+            android:strokeWidth="1.3">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="67"
+                    android:startY="14"
+                    android:endX="83"
+                    android:endY="30"
+                    android:type="linear">
+                    <item android:color="#FFF8FCFB" android:offset="0" />
+                    <item android:color="#FFDCEDE7" android:offset="0.58" />
+                    <item android:color="#FFBDD6CD" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="67"
+                    android:startY="14"
+                    android:endX="83"
+                    android:endY="30"
+                    android:type="linear">
+                    <item android:color="#FFFFFFFF" android:offset="0" />
+                    <item android:color="#B3FFFFFF" android:offset="0.5" />
+                    <item android:color="#FFF2FFF9" android:offset="1" />
                 </gradient>
             </aapt:attr>
         </path>

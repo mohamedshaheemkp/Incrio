@@ -2,6 +2,8 @@ package com.incrio.app.ui.theme
 
 import android.app.UiModeManager
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -149,7 +151,38 @@ internal fun IncrioTheme(
         systemDark = systemDark,
         systemContrast = systemContrast
     )
-    val colors = palette(resolved.dark, resolved.contrast)
+    val target = palette(resolved.dark, resolved.contrast)
+    val reducedMotion = IncrioMotion.rememberReducedMotion()
+    val colorSpec = tween<androidx.compose.ui.graphics.Color>(
+        durationMillis = IncrioMotion.durationMs(IncrioMotion.COLOR_MS, reducedMotion),
+        easing = IncrioMotion.emphasizedDecel
+    )
+    val colors = IncrioColors(
+        surfaceCanvas = animateColorAsState(target.surfaceCanvas, colorSpec, label = "canvas").value,
+        surfaceCard = animateColorAsState(target.surfaceCard, colorSpec, label = "card").value,
+        surfaceSubtle = animateColorAsState(target.surfaceSubtle, colorSpec, label = "subtle").value,
+        surfacePressed = animateColorAsState(target.surfacePressed, colorSpec, label = "pressed").value,
+        surfaceSelected = animateColorAsState(target.surfaceSelected, colorSpec, label = "selected").value,
+        textPrimary = animateColorAsState(target.textPrimary, colorSpec, label = "textPrimary").value,
+        textSecondary = animateColorAsState(target.textSecondary, colorSpec, label = "textSecondary").value,
+        textTertiary = animateColorAsState(target.textTertiary, colorSpec, label = "textTertiary").value,
+        borderHairline = animateColorAsState(target.borderHairline, colorSpec, label = "hairline").value,
+        borderControl = animateColorAsState(target.borderControl, colorSpec, label = "control").value,
+        borderFocus = animateColorAsState(target.borderFocus, colorSpec, label = "focus").value,
+        actionPrimary = animateColorAsState(target.actionPrimary, colorSpec, label = "actionPrimary").value,
+        actionPressed = animateColorAsState(target.actionPressed, colorSpec, label = "actionPressed").value,
+        actionOnPrimary = animateColorAsState(target.actionOnPrimary, colorSpec, label = "actionOnPrimary").value,
+        actionDisabled = target.actionDisabled,
+        actionOnDisabled = target.actionOnDisabled,
+        statusDone = animateColorAsState(target.statusDone, colorSpec, label = "statusDone").value,
+        statusDoneSurface = animateColorAsState(target.statusDoneSurface, colorSpec, label = "statusDoneSurface").value,
+        statusError = animateColorAsState(target.statusError, colorSpec, label = "statusError").value,
+        brandGlow = animateColorAsState(target.brandGlow, colorSpec, label = "brandGlow").value,
+        widgetSurface = animateColorAsState(target.widgetSurface, colorSpec, label = "widgetSurface").value,
+        widgetCount = animateColorAsState(target.widgetCount, colorSpec, label = "widgetCount").value,
+        widgetLabel = animateColorAsState(target.widgetLabel, colorSpec, label = "widgetLabel").value,
+        widgetBorder = animateColorAsState(target.widgetBorder, colorSpec, label = "widgetBorder").value
+    )
     val scheme = remember(colors, resolved.dark) { colors.materialScheme(resolved.dark) }
     CompositionLocalProvider(LocalIncrioColors provides colors) {
         MaterialTheme(

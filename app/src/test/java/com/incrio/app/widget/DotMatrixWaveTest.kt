@@ -25,23 +25,20 @@ class DotMatrixWaveTest {
     }
 
     @Test
-    fun sampleGrid_restEndpointsMatchExactSocketAndActiveDots() {
-        val start = DotMatrixWave.sampleGrid("024", "025", progress = 0f, isLightSurface = false)
-        val end = DotMatrixWave.sampleGrid("024", "025", progress = 1f, isLightSurface = false)
+    fun sampleGrid_omitsEmptySpaceDotsAtRestAndDuringWave() {
+        val start = DotMatrixWave.sampleGrid("024", "025", progress = 0f)
+        val mid = DotMatrixWave.sampleGrid("024", "025", progress = 0.5f)
+        val end = DotMatrixWave.sampleGrid("024", "025", progress = 1f)
 
-        // All dots start and end untinted.
-        assertTrue(start.dots.all { it.tint == 0f })
-        assertTrue(end.dots.all { it.tint == 0f })
+        // All dots start and end untinted and fully opaque (no faint socket bed).
+        assertTrue(start.dots.all { it.tint == 0f && it.alpha == 1f })
+        assertTrue(end.dots.all { it.tint == 0f && it.alpha == 1f })
 
-        // Unlit sockets sit at SOCKET_ALPHA_DARK and SOCKET_RADIUS_RATIO.
-        val socketDots = end.dots.filter { it.alpha < 0.2f }
-        assertTrue(socketDots.isNotEmpty())
-        assertTrue(socketDots.all { it.alpha == DotMatrixWave.SOCKET_ALPHA_DARK })
-        assertTrue(socketDots.all { it.radiusRatio == DotMatrixWave.SOCKET_RADIUS_RATIO })
-
-        // Active dots sit near full opacity.
-        val litDots = end.dots.filter { it.alpha > 0.9f }
-        assertTrue(litDots.isNotEmpty())
+        // Verify a cell that is off in both '4' and '5' is never emitted even mid-wave.
+        val onesStart = (DotMatrixGlyphs.COLS + DotMatrixGlyphs.DIGIT_GAP_COLS) * 2
+        val alwaysEmptyPresent = mid.dots.any { it.col == onesStart + 1 && it.row == 5 }
+        assertFalse(alwaysEmptyPresent)
+        assertTrue(end.dots.size < 3 * DotMatrixGlyphs.ROWS * DotMatrixGlyphs.COLS)
     }
 
     @Test
@@ -57,7 +54,6 @@ class DotMatrixWaveTest {
 
     @Test
     fun sampleGrid_diagonalWaveLeadsTopLeftBeforeBottomRight() {
-        // Pick a digit where both top-left and bottom-right transition off -> on (or compare tint at early progress).
         val frame = DotMatrixWave.sampleGrid("000", "008", progress = 0.25f)
         val onesStart = (DotMatrixGlyphs.COLS + DotMatrixGlyphs.DIGIT_GAP_COLS) * 2
         val topLeft = frame.dots.first { it.col == onesStart + 1 && it.row == 0 }

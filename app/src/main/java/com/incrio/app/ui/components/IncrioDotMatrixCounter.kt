@@ -32,8 +32,8 @@ import com.incrio.app.widget.DotMatrixGlyphs
 import com.incrio.app.widget.DotMatrixWave
 
 /**
- * Renders a non-negative integer using the shared 5x7 dot-matrix grid with a permanent
- * faint socket bed and a smooth 60/120 fps diagonal phosphor wave on changed digits.
+ * Renders a non-negative integer using the shared 5x7 dot-matrix glyphs with a smooth
+ * 60/120 fps diagonal phosphor wave on changed digits (only digit dots — zero empty-space sockets).
  * Collapses cleanly to an instant swap when reduced motion is active.
  */
 @Composable
@@ -121,12 +121,10 @@ internal fun IncrioDotMatrixCounter(
                     oldText = oldText.padStart(displayLen, '0'),
                     newText = newText.padStart(displayLen, '0'),
                     progress = progress.value,
-                    isLightSurface = isLightSurface,
                     isDoneAccent = isDoneAccent
                 )
 
                 for (dot in frame.dots) {
-                    if (dot.alpha <= 0.005f) continue
                     val mixedColor = Color(DotMatrixWave.mixArgb(baseArgb, crestArgb, dot.tint))
                     drawCircle(
                         color = mixedColor.copy(alpha = dot.alpha),

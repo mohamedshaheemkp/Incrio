@@ -5,12 +5,14 @@ import android.graphics.Canvas
 import android.graphics.Paint
 
 /**
- * Renders dot-matrix numerals into a tight-fit ARGB_8888 Bitmap for RemoteViews.
- * Uses a small bounded LRU cache so multiple widgets and SizeMode.Responsive
- * buckets reuse existing Bitmaps without redundant Canvas draws.
+ * Renders crisp dot-matrix numerals into a tight-fit ARGB_8888 Bitmap for RemoteViews.
+ * Draws only the dots belonging to active digits (no empty-space socket bed) and bounds
+ * dimensions tightly for fast Binder IPC on every widget size.
  */
 object DotMatrixRenderer {
 
+    const val DEFAULT_MAX_WIDTH_PX = 280
+    const val DEFAULT_MAX_HEIGHT_PX = 96
     private const val MAX_CACHED_BITMAPS = 4
 
     private data class CacheKey(
@@ -31,21 +33,14 @@ object DotMatrixRenderer {
     fun renderCounter(
         value: Int,
         dotColor: Int,
-        maxWidthPx: Int = 420,
-        maxHeightPx: Int = 140,
+        maxWidthPx: Int = DEFAULT_MAX_WIDTH_PX,
+        maxHeightPx: Int = DEFAULT_MAX_HEIGHT_PX,
         minDigits: Int = 3,
-        dotFillRatio: Float = DotMatrixGlyphs.DOT_FILL_RATIO,
-        showSocketBed: Boolean = true,
-        isLightSurface: Boolean = false
+        dotFillRatio: Float = DotMatrixGlyphs.DOT_FILL_RATIO
     ): Bitmap {
         val text = DotMatrixGlyphs.formatCounter(value = value, minDigits = minDigits)
         val clampedRatio = dotFillRatio.coerceIn(0.4f, 0.96f)
-        val socketFlag = if (showSocketBed) {
-            if (isLightSurface) 2 else 1
-        } else {
-            0
-        }
-        val key = CacheKey(text, dotColor, maxWidthPx, maxHeightPx, (clampedRatio * 100f).toInt() * 10 + socketFlag)
+        val key = CacheKey(text, dotColor, maxWidthPx, maxHeightPx, (clampedRatio * 100f).toInt())
         val existing = cache[key]
         if (existing != null && !existing.isRecycled) {
             return existing
@@ -70,9 +65,6 @@ object DotMatrixRenderer {
 
         val cell = spec.cellSizePx
         val radius = (cell * clampedRatio) / 2f
-        val socketRadius = (cell * DotMatrixWave.SOCKET_RADIUS_RATIO) / 2f
-        val socketAlpha = ((if (isLightSurface) DotMatrixWave.SOCKET_ALPHA_LIGHT else DotMatrixWave.SOCKET_ALPHA_DARK) * 255f).toInt()
-        val baseAlpha = (dotColor ushr 24) and 0xFF
         val strideCols = DotMatrixGlyphs.COLS + DotMatrixGlyphs.DIGIT_GAP_COLS
 
         spec.text.forEachIndexed { digitIndex, char ->
@@ -82,14 +74,10 @@ object DotMatrixRenderer {
                 val rowMask = glyph[row]
                 for (col in 0 until DotMatrixGlyphs.COLS) {
                     val bitMask = 1 shl (DotMatrixGlyphs.COLS - 1 - col)
-                    val cx = (digitStartCol + col + 0.5f) * cell
-                    val cy = (row + 0.5f) * cell
                     if ((rowMask and bitMask) != 0) {
-                        paint.alpha = baseAlpha
+                        val cx = (digitStartCol + col + 0.5f) * cell
+                        val cy = (row + 0.5f) * cell
                         canvas.drawCircle(cx, cy, radius, paint)
-                    } else if (showSocketBed) {
-                        paint.alpha = socketAlpha
-                        canvas.drawCircle(cx, cy, socketRadius, paint)
                     }
                 }
             }
@@ -109,10 +97,9 @@ object DotMatrixRenderer {
         progress: Float,
         baseColor: Int,
         crestColor: Int,
-        isLightSurface: Boolean = false,
         isDoneAccent: Boolean = false,
-        maxWidthPx: Int = 420,
-        maxHeightPx: Int = 140,
+        maxWidthPx: Int = DEFAULT_MAX_WIDTH_PX,
+        maxHeightPx: Int = DEFAULT_MAX_HEIGHT_PX,
         minDigits: Int = 3
     ): Bitmap {
         val oldText = DotMatrixGlyphs.formatCounter(value = oldValue, minDigits = minDigits)
@@ -130,7 +117,6 @@ object DotMatrixRenderer {
             oldText = paddedOld,
             newText = paddedNew,
             progress = progress,
-            isLightSurface = isLightSurface,
             isDoneAccent = isDoneAccent
         )
 
@@ -146,7 +132,6 @@ object DotMatrixRenderer {
 
         val cell = spec.cellSizePx
         for (dot in frame.dots) {
-            if (dot.alpha <= 0.005f) continue
             val mixed = DotMatrixWave.mixArgb(baseColor, crestColor, dot.tint)
             paint.color = mixed
             paint.alpha = (dot.alpha * 255f).toInt().coerceIn(0, 255)

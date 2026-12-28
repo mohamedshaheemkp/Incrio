@@ -214,15 +214,12 @@ class IncrioWidget : GlanceAppWidget() {
                     progress = activeWave.progress,
                     baseColor = presetPalette.count.toArgb(),
                     crestColor = crestColor.toArgb(),
-                    isLightSurface = isLightSurface,
                     isDoneAccent = activeWave.isDoneAccent
                 )
             } else {
                 DotMatrixRenderer.renderCounter(
                     value = row.count,
-                    dotColor = presetPalette.count.toArgb(),
-                    showSocketBed = true,
-                    isLightSurface = isLightSurface
+                    dotColor = presetPalette.count.toArgb()
                 )
             }
             RemoteViews(context.packageName, R.layout.widget_counter_slot).apply {

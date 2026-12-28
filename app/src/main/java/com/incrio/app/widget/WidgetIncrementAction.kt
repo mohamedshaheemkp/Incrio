@@ -79,7 +79,8 @@ class WidgetIncrementAction : ActionCallback {
             runCatching { glanceManager.getGlanceIdBy(wid) }.getOrNull()?.let { widget.update(context, it) }
         }
 
-        // Push intermediate wave frames strictly into the counter ImageView slot.
+        // Push compact intermediate wave frames directly into the counter ImageView slot.
+        // Works across all responsive buckets (1x1, 2x1, 2x2, 4x2) without full Glance rebuilds.
         for (step in 1 until DotMatrixWave.WIDGET_STEPS) {
             val progress = step.toFloat() / DotMatrixWave.WIDGET_STEPS.toFloat()
             if (!WidgetWaveState.updateProgress(appWidgetId, token, progress)) {
@@ -91,7 +92,6 @@ class WidgetIncrementAction : ActionCallback {
                 progress = progress,
                 baseColor = baseColor,
                 crestColor = crestColor,
-                isLightSurface = isLightSurface,
                 isDoneAccent = isDoneAccent
             )
             val partial = RemoteViews(context.packageName, R.layout.widget_counter_slot).apply {

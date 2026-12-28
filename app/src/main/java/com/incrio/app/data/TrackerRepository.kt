@@ -200,26 +200,6 @@ class TrackerRepository internal constructor(
         }
 
         val today = DailyModePolicy.localDateString(nowEpochMs, zoneId)
-        val cached = widgetFlows[appWidgetId]?.value
-        if (cached != null) {
-            val preview = TrackerRules.applyIncrement(
-                currentCount = cached.count,
-                mode = cached.mode,
-                lastIncrementLocalDate = cached.lastIncrementLocalDate,
-                todayLocalDate = today
-            )
-            if (!preview.applied) {
-                return TapActionResult(incremented = false, widgetState = cached)
-            }
-            // Emit immediately for active Glance sessions while Room commits below.
-            publishWidget(
-                cached.copy(
-                    count = preview.newCount,
-                    lastIncrementLocalDate = preview.newLastIncrementLocalDate
-                )
-            )
-        }
-
         val persisted = database.withTransaction {
             val bound = bindingDao.getBoundWidget(appWidgetId) ?: getOrInitWidgetInTx(appWidgetId, nowEpochMs)
             val tracker = trackerDao.getById(bound.trackerId) ?: return@withTransaction null

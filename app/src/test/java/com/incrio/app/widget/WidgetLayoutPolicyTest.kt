@@ -10,7 +10,7 @@ import org.junit.Test
 class WidgetLayoutPolicyTest {
 
     @Test
-    fun smallBucket_omitsLabelUsesStandaloneCheckAndTextFallbackBelowFourDpPitch() {
+    fun smallBucket_omitsLabelUsesStandaloneCheckAndDotMatrixAboveThreeDpPitch() {
         val spec = WidgetLayoutPolicy.compute(
             size = DpSize(96.dp, 96.dp),
             count = 24,
@@ -23,8 +23,8 @@ class WidgetLayoutPolicyTest {
         assertFalse(spec.showActivityLabel)
         assertFalse(spec.showModeRow)
         assertEquals(CheckPlacement.Standalone, spec.checkPlacement)
-        // 72 dp inner width / 19 columns = 3.78 dp < 4 dp pitch threshold.
-        assertTrue(spec.useTextFallback)
+        // 72 dp inner width / 19 columns = 3.78 dp >= 3 dp pitch threshold so 1x1 renders animated dot-matrix.
+        assertFalse(spec.useTextFallback)
         assertEquals("24", spec.fallbackText)
     }
 

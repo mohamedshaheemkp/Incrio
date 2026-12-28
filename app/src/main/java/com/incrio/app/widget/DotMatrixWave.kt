@@ -8,20 +8,17 @@ import kotlin.math.roundToInt
 
 /**
  * Pure dot-matrix diagonal wave sampler shared between home-screen widget bitmaps
- * and the 60/120 fps Compose companion counter. Zero Android dependencies.
+ * and the 60/120 fps Compose companion counter. Renders strictly the dots belonging
+ * to digits — never empty-space sockets. Zero Android dependencies.
  */
 object DotMatrixWave {
 
-    const val DURATION_MS: Long = 360L
-    const val WIDGET_STEPS: Int = 6
+    const val DURATION_MS: Long = 240L
+    const val WIDGET_STEPS: Int = 4
     const val WIDGET_FRAME_DELAY_MS: Long = DURATION_MS / WIDGET_STEPS
 
-    const val SOCKET_ALPHA_DARK: Float = 0.10f
-    const val SOCKET_ALPHA_LIGHT: Float = 0.11f
-    const val SOCKET_RADIUS_RATIO: Float = 0.36f
-
-    private const val SWEEP_START_SPAN = 0.42f
-    private const val SWEEP_DURATION = 0.44f
+    private const val SWEEP_START_SPAN = 0.36f
+    private const val SWEEP_DURATION = 0.48f
     private const val CREST_OFFSET = 0.14f
     private const val CREST_WIDTH = 0.22f
     private const val CREST_FALLOFF = 2.2f
@@ -48,16 +45,15 @@ object DotMatrixWave {
     }
 
     /**
-     * Samples the dot matrix along [progress] in [0f..1f]:
+     * Samples only active and transitioning digit dots along [progress] in [0f..1f]:
      * - Unchanged digits stay locked at full contrast.
      * - Changed digits sweep diagonally (top-left -> bottom-right) with a soft phosphor crest.
-     * - Unlit sockets remain faintly visible so the counter reads as physical dot-matrix hardware.
+     * - Empty cells always remain completely transparent (alpha = 0f).
      */
     fun sampleGrid(
         oldText: String,
         newText: String,
         progress: Float,
-        isLightSurface: Boolean = false,
         isDoneAccent: Boolean = false
     ): Frame {
         val t = progress.coerceIn(0f, 1f)
@@ -66,7 +62,6 @@ object DotMatrixWave {
         val b = newText.padStart(len, '0')
         val totalCols = len * DotMatrixGlyphs.COLS + (len - 1) * DotMatrixGlyphs.DIGIT_GAP_COLS
         val stride = DotMatrixGlyphs.COLS + DotMatrixGlyphs.DIGIT_GAP_COLS
-        val socketAlpha = if (isLightSurface) SOCKET_ALPHA_LIGHT else SOCKET_ALPHA_DARK
 
         val active = changedDigits(a, b)
         var minActiveCol = totalCols
@@ -84,7 +79,7 @@ object DotMatrixWave {
         val spanCol = max(1, maxActiveCol - minActiveCol).toFloat()
         val rowsMax = max(1, DotMatrixGlyphs.ROWS - 1).toFloat()
 
-        val dots = ArrayList<DotSample>(len * DotMatrixGlyphs.ROWS * DotMatrixGlyphs.COLS)
+        val dots = ArrayList<DotSample>(len * 20)
         for (d in 0 until len) {
             val isActive = active[d]
             val col0 = d * stride
@@ -100,16 +95,20 @@ object DotMatrixWave {
                     val bit = 1 shl (DotMatrixGlyphs.COLS - 1 - c)
                     val oldOn = (oldMask and bit) != 0
                     val newOn = (newMask and bit) != 0
-                    val absCol = col0 + c
+                    if (!oldOn && !newOn) continue
 
-                    var intensity = 0f
-                    var glow = 0f
-                    var wake = 0f
+                    val absCol = col0 + c
+                    val intensity: Float
+                    val glow: Float
 
                     if (!isActive || t <= 0f) {
-                        intensity = if (oldOn) 1f else 0f
+                        if (!oldOn) continue
+                        intensity = 1f
+                        glow = 0f
                     } else if (t >= 1f) {
-                        intensity = if (newOn) 1f else 0f
+                        if (!newOn) continue
+                        intensity = 1f
+                        glow = 0f
                     } else {
                         val nx = ((absCol - minActiveCol).toFloat() / spanCol).coerceIn(0f, 1f)
                         val phase = (nx * 0.58f + ny * 0.42f).coerceIn(0f, 1f)
@@ -127,24 +126,19 @@ object DotMatrixWave {
                                 intensity = localT
                                 glow = crest * 0.95f
                             }
-                            oldOn && !newOn -> {
+                            else -> {
                                 intensity = 1f - localT
                                 glow = crest * 0.35f
-                            }
-                            else -> {
-                                intensity = 0f
-                                wake = crest * 0.45f
                             }
                         }
                     }
 
-                    val alpha = min(1f, max(socketAlpha, intensity * 0.98f + wake * 0.42f))
-                    val rawRadius = if (intensity <= 0.01f && wake <= 0.01f) {
-                        SOCKET_RADIUS_RATIO
-                    } else {
-                        0.42f + 0.34f * intensity + 0.14f * wake + 0.12f * glow
-                    }
-                    val radiusRatio = min(0.92f, rawRadius)
+                    if (intensity <= 0.01f) continue
+                    val alpha = min(1f, intensity)
+                    val radiusRatio = min(
+                        0.90f,
+                        0.32f + (DotMatrixGlyphs.DOT_FILL_RATIO - 0.32f) * intensity + 0.10f * glow
+                    )
                     val tint = min(1f, glow * if (isDoneAccent) 1.0f else 0.72f)
 
                     dots.add(

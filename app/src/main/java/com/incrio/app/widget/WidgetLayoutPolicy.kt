@@ -41,7 +41,7 @@ internal data class WidgetLayoutSpec(
 internal object WidgetLayoutPolicy {
 
     private const val MIN_MATRIX_HEIGHT_DP = 21f
-    private const val MIN_DOT_PITCH_DP = 4f
+    private const val MIN_DOT_PITCH_DP = 3f
     private const val CHECK_ICON_DP = 16f
 
     fun compute(
